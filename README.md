@@ -1,0 +1,30 @@
+# Vgrade
+
+A grade calculator for college. Type in each assignment, mid and final score, and it works out the grade per course, the IPS per semester and the IPK overall. Courses squirt out of a toothpaste tube as pills you can drag, throw and click.
+
+## Run it
+
+```
+npm install
+npm run dev
+```
+
+`npm test` checks the grade maths. `npm run build` makes the production build.
+
+## How grades are worked out
+
+- Score times weight, added up, then rounded up to a whole number and matched to the grade table.
+- IPS and IPK are averages of the grade points, weighted by SCU.
+- A blank score means it is not out yet. A course counts toward the IPK once all its scores are in.
+
+## Personal scores
+
+Scores never go in this repo. `private/` is git-ignored, and `private/scores.json` is only read by the local dev server, so it cannot end up in a build. Courses and weights live in `src/data/curriculum.json`.
+
+## Plan
+
+1. Calculator and tube (done)
+2. Login and saving to a database
+3. Friend mode, nothing saved
+4. More semesters, custom courses, "what do I need on the final"
+5. Launch

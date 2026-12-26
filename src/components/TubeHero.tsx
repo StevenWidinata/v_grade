@@ -1,0 +1,192 @@
+import { type PointerEvent, type ReactNode, useCallback, useEffect, useRef } from 'react'
+import { courseResult } from '../lib/grades'
+import { subjectOf } from '../lib/subjects'
+import { TubeScene } from '../lib/tubeScene'
+import type { Course, Scores } from '../lib/types'
+
+type Props = {
+  courses: Course[]
+  /** Codes to squirt. A new array squirts again. */
+  shown: string[]
+  scores: Scores
+  totalScu: number
+  onSqueeze: () => void
+  onOpen: (code: string) => void
+  children: ReactNode
+}
+
+const body = (s: number) => {
+  const p = s * 74
+  return `M60 76C64 56 78 48 98 44C180 ${40 + p} 300 ${30 + p} 442 18V182C300 ${170 - p} 180 ${160 - p} 98 156C78 152 64 144 60 124Z`
+}
+const shine = (s: number) => `M104 62C184 ${58 + s * 70} 300 ${50 + s * 70} 424 40`
+const shade = (s: number) => {
+  const p = s * 74
+  return `M62 128C68 146 80 152 98 156C180 ${160 - p} 300 ${170 - p} 442 182V160C300 ${150 - p} 180 ${142 - p} 98 138C82 136 70 134 62 128Z`
+}
+
+export function TubeHero({ courses, shown, scores, totalScu, onSqueeze, onOpen, children }: Props) {
+  const stage = useRef<HTMLElement>(null)
+  const copy = useRef<HTMLDivElement>(null)
+  const tube = useRef<HTMLButtonElement>(null)
+  const svg = useRef<SVGSVGElement>(null)
+  const pills = useRef(new Map<string, HTMLElement>())
+  const scene = useRef<TubeScene | null>(null)
+  const shownRef = useRef(shown)
+  const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const dragged = useRef(false)
+  shownRef.current = shown
+
+  const drawTube = useCallback((s: number) => {
+    const q = (sel: string) => svg.current?.querySelector(sel)
+    q('.tube-body')?.setAttribute('d', body(s))
+    q('.tube-shine')?.setAttribute('d', shine(s))
+    q('.tube-shade')?.setAttribute('d', shade(s))
+    q('.tube-label')?.setAttribute('transform', `translate(262 100) scale(${1 + s * 0.05} ${1 - s * 0.5})`)
+  }, [])
+
+  useEffect(() => {
+    let stop = false
+    let cleanup = () => {}
+    document.fonts.ready.then(() => {
+      if (stop || !stage.current || !tube.current || !copy.current) return
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+      const s = new TubeScene({ stage: stage.current, tube: tube.current, copy: copy.current, pills: pills.current, drawTube }, reduced)
+      scene.current = s
+      tube.current.dataset.ready = ''
+      s.squirt(shownRef.current)
+
+      let timer = 0
+      let first = true
+      const size = new ResizeObserver(() => {
+        if (first) {
+          first = false
+          return
+        }
+        clearTimeout(timer)
+        timer = window.setTimeout(() => s.layout() && s.settleNow(), 150)
+      })
+      size.observe(stage.current)
+      const seen = new IntersectionObserver(([e]) => s.setVisible(e.isIntersecting))
+      seen.observe(stage.current)
+      cleanup = () => {
+        clearTimeout(timer)
+        size.disconnect()
+        seen.disconnect()
+        s.destroy()
+        scene.current = null
+      }
+    })
+    return () => {
+      stop = true
+      cleanup()
+    }
+  }, [drawTube])
+
+  useEffect(() => {
+    scene.current?.squirt(shown)
+  }, [shown])
+
+  const at = (e: PointerEvent) => {
+    const r = stage.current!.getBoundingClientRect()
+    return [e.clientX - r.left, e.clientY - r.top] as const
+  }
+
+  const endDrag = () => {
+    dragged.current = drag.current?.moved ?? false
+    drag.current = null
+    scene.current?.release()
+  }
+
+  return (
+    <section className="hero" ref={stage} aria-label="Overview">
+      <div className="hero-copy" ref={copy}>
+        {children}
+      </div>
+
+      <div className="pile">
+        {courses.map((c) => {
+          const subject = subjectOf(c.code)
+          const r = courseResult(c, scores)
+          const graded = r.status === 'every'
+          return (
+            <button
+              key={c.code}
+              type="button"
+              className="pill"
+              style={{ backgroundColor: subject.fill, color: subject.ink }}
+              ref={(el) => {
+                if (el) pills.current.set(c.code, el)
+                else pills.current.delete(c.code)
+              }}
+              aria-label={`${c.name}, ${graded ? `grade ${r.letter}` : 'not fully graded'}. Open its scores`}
+              onPointerDown={(e) => {
+                if (e.button !== 0) return
+                e.currentTarget.setPointerCapture(e.pointerId)
+                drag.current = { x: e.clientX, y: e.clientY, moved: false }
+                scene.current?.grabPill(c.code, ...at(e))
+              }}
+              onPointerMove={(e) => {
+                const d = drag.current
+                if (!d) return
+                if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) d.moved = true
+                if (d.moved) scene.current?.moveGrab(...at(e))
+              }}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              onClick={(e) => {
+                if (e.detail !== 0 && dragged.current) return
+                onOpen(c.code)
+              }}
+            >
+              <span>{c.name}</span>
+              <span className="pill-grade" data-empty={graded ? undefined : ''}>
+                {graded ? r.letter : ''}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      <button
+        ref={tube}
+        type="button"
+        className="tube"
+        aria-label="Squeeze the tube again"
+        onPointerDown={() => scene.current?.press(true)}
+        onPointerUp={() => scene.current?.press(false)}
+        onPointerLeave={() => scene.current?.press(false)}
+        onPointerCancel={() => scene.current?.press(false)}
+        onClick={onSqueeze}
+      >
+        <svg ref={svg} viewBox="0 0 480 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="paste" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#17a572" />
+              <stop offset=".45" stopColor="#0b8a5b" />
+              <stop offset="1" stopColor="#087049" />
+            </linearGradient>
+            <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#ff8a70" />
+              <stop offset=".5" stopColor="#fb6546" />
+              <stop offset="1" stopColor="#d9482b" />
+            </linearGradient>
+          </defs>
+          <path d="M2 80Q0 100 2 120L42 126V74Z" fill="url(#cap)" />
+          <path d="M8 86L40 81" stroke="#fff" strokeOpacity=".55" strokeWidth="4" strokeLinecap="round" />
+          <rect x="38" y="66" width="28" height="68" rx="6" fill="url(#cap)" />
+          <path d="M46 72V128M54 72V128" stroke="#b93a20" strokeOpacity=".45" strokeWidth="2" />
+          <path className="tube-body" d={body(0)} fill="url(#paste)" />
+          <path className="tube-shade" d={shade(0)} fill="#05482f" fillOpacity=".35" />
+          <path className="tube-shine" d={shine(0)} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="9" strokeLinecap="round" />
+          <path d="M438 14H466Q472 14 472 20V180Q472 186 466 186H438Z" fill="#087049" />
+          <path d="M446 18V182M454 18V182M462 18V182" stroke="#05482f" strokeOpacity=".6" strokeWidth="2" />
+          <g className="tube-label" transform="translate(262 100)">
+            <text className="tube-name" textAnchor="middle" y="20">vgrade</text>
+            <text className="tube-net" textAnchor="middle" y="46">Net {totalScu} SCU</text>
+          </g>
+        </svg>
+      </button>
+    </section>
+  )
+}

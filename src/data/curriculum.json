@@ -1,0 +1,619 @@
+[
+  {
+    "number": 1,
+    "courses": [
+      {
+        "code": "CHAR6013001",
+        "name": "Character Building: Pancasila",
+        "scu": 2,
+        "components": [
+          {
+            "id": "CHAR6013001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 20.0
+          },
+          {
+            "id": "CHAR6013001-2",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 30.0
+          },
+          {
+            "id": "CHAR6013001-3",
+            "kind": "Theory",
+            "label": "Final project",
+            "weight": 50.0
+          }
+        ]
+      },
+      {
+        "code": "COMP6047001",
+        "name": "Algorithm and Programming",
+        "scu": 6,
+        "components": [
+          {
+            "id": "COMP6047001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 7.0
+          },
+          {
+            "id": "COMP6047001-2",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 28.0
+          },
+          {
+            "id": "COMP6047001-3",
+            "kind": "Lab",
+            "label": "Final report",
+            "weight": 18.0
+          },
+          {
+            "id": "COMP6047001-4",
+            "kind": "Lab",
+            "label": "Quiz",
+            "weight": 12.0
+          },
+          {
+            "id": "COMP6047001-5",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 21.0
+          },
+          {
+            "id": "COMP6047001-6",
+            "kind": "Theory",
+            "label": "Case study AOL",
+            "weight": 14.0
+          }
+        ]
+      },
+      {
+        "code": "COMP6798001",
+        "name": "Program Design Methods",
+        "scu": 2,
+        "components": [
+          {
+            "id": "COMP6798001-1",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 30.0
+          },
+          {
+            "id": "COMP6798001-2",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 20.0
+          },
+          {
+            "id": "COMP6798001-3",
+            "kind": "Theory",
+            "label": "Group project AOL",
+            "weight": 50.0
+          }
+        ]
+      },
+      {
+        "code": "LANG6027001",
+        "name": "Indonesian",
+        "scu": 2,
+        "components": [
+          {
+            "id": "LANG6027001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 30.0
+          },
+          {
+            "id": "LANG6027001-2",
+            "kind": "Theory",
+            "label": "Final project",
+            "weight": 40.0
+          },
+          {
+            "id": "LANG6027001-3",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 30.0
+          }
+        ]
+      },
+      {
+        "code": "MATH6025001",
+        "name": "Discrete Mathematics",
+        "scu": 4,
+        "components": [
+          {
+            "id": "MATH6025001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 25.0
+          },
+          {
+            "id": "MATH6025001-2",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 40.0
+          },
+          {
+            "id": "MATH6025001-3",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 35.0
+          }
+        ]
+      },
+      {
+        "code": "MATH6030001",
+        "name": "Linear Algebra",
+        "scu": 2,
+        "components": [
+          {
+            "id": "MATH6030001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 25.0
+          },
+          {
+            "id": "MATH6030001-2",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 40.0
+          },
+          {
+            "id": "MATH6030001-3",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 35.0
+          }
+        ]
+      },
+      {
+        "code": "STAT6171001",
+        "name": "Basic Statistics",
+        "scu": 2,
+        "components": [
+          {
+            "id": "STAT6171001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 30.0
+          },
+          {
+            "id": "STAT6171001-2",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 35.0
+          },
+          {
+            "id": "STAT6171001-3",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 35.0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "number": 2,
+    "courses": [
+      {
+        "code": "CHAR6014001",
+        "name": "Character Building: Kewarganegaraan",
+        "scu": 2,
+        "components": [
+          {
+            "id": "CHAR6014001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 20.0
+          },
+          {
+            "id": "CHAR6014001-2",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 30.0
+          },
+          {
+            "id": "CHAR6014001-3",
+            "kind": "Theory",
+            "label": "Final project",
+            "weight": 50.0
+          }
+        ]
+      },
+      {
+        "code": "COMP6048001",
+        "name": "Data Structures",
+        "scu": 6,
+        "components": [
+          {
+            "id": "COMP6048001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 8.0
+          },
+          {
+            "id": "COMP6048001-2",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 35.0
+          },
+          {
+            "id": "COMP6048001-3",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 30.0
+          },
+          {
+            "id": "COMP6048001-4",
+            "kind": "Lab",
+            "label": "Quiz",
+            "weight": 12.0
+          },
+          {
+            "id": "COMP6048001-5",
+            "kind": "Theory",
+            "label": "Case study AOL",
+            "weight": 7.0
+          },
+          {
+            "id": "COMP6048001-6",
+            "kind": "Lab",
+            "label": "Assignment",
+            "weight": 8.0
+          }
+        ]
+      },
+      {
+        "code": "ENPR6311001",
+        "name": "Creativity and Innovation",
+        "scu": 2,
+        "components": [
+          {
+            "id": "ENPR6311001-1",
+            "kind": "Theory",
+            "label": "Assignment 1",
+            "weight": 30.0
+          },
+          {
+            "id": "ENPR6311001-2",
+            "kind": "Theory",
+            "label": "Assignment 2",
+            "weight": 30.0
+          },
+          {
+            "id": "ENPR6311001-3",
+            "kind": "Theory",
+            "label": "Final project",
+            "weight": 40.0
+          }
+        ]
+      },
+      {
+        "code": "MATH6031001",
+        "name": "Calculus",
+        "scu": 4,
+        "components": [
+          {
+            "id": "MATH6031001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 25.0
+          },
+          {
+            "id": "MATH6031001-2",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 40.0
+          },
+          {
+            "id": "MATH6031001-3",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 35.0
+          }
+        ]
+      },
+      {
+        "code": "COMP6800001",
+        "name": "Human and Computer Interaction",
+        "scu": 4,
+        "components": [
+          {
+            "id": "COMP6800001-1",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 30.0
+          },
+          {
+            "id": "COMP6800001-2",
+            "kind": "Lab",
+            "label": "Project",
+            "weight": 20.0
+          },
+          {
+            "id": "COMP6800001-3",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 20.0
+          },
+          {
+            "id": "COMP6800001-4",
+            "kind": "Theory",
+            "label": "Group project AOL",
+            "weight": 30.0
+          }
+        ]
+      },
+      {
+        "code": "MATH6183001",
+        "name": "Scientific Computing",
+        "scu": 2,
+        "components": [
+          {
+            "id": "MATH6183001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 10.0
+          },
+          {
+            "id": "MATH6183001-2",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 20.0
+          },
+          {
+            "id": "MATH6183001-3",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 30.0
+          },
+          {
+            "id": "MATH6183001-4",
+            "kind": "Lab",
+            "label": "Assignment",
+            "weight": 30.0
+          },
+          {
+            "id": "MATH6183001-5",
+            "kind": "Theory",
+            "label": "Case study AOL",
+            "weight": 10.0
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "number": 3,
+    "courses": [
+      {
+        "code": "CHAR6015001",
+        "name": "Character Building: Agama",
+        "scu": 2,
+        "components": [
+          {
+            "id": "CHAR6015001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 20.0
+          },
+          {
+            "id": "CHAR6015001-2",
+            "kind": "Theory",
+            "label": "Final project",
+            "weight": 50.0
+          },
+          {
+            "id": "CHAR6015001-3",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 30.0
+          }
+        ]
+      },
+      {
+        "code": "COMP6049001",
+        "name": "Algorithm Design and Analysis",
+        "scu": 4,
+        "components": [
+          {
+            "id": "COMP6049001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 20.0
+          },
+          {
+            "id": "COMP6049001-2",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 30.0
+          },
+          {
+            "id": "COMP6049001-3",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 30.0
+          },
+          {
+            "id": "COMP6049001-4",
+            "kind": "Theory",
+            "label": "Case study AOL",
+            "weight": 20.0
+          }
+        ]
+      },
+      {
+        "code": "COMP6065001",
+        "name": "Artificial Intelligence",
+        "scu": 4,
+        "components": [
+          {
+            "id": "COMP6065001-1",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 20.0
+          },
+          {
+            "id": "COMP6065001-2",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 30.0
+          },
+          {
+            "id": "COMP6065001-3",
+            "kind": "Theory",
+            "label": "Group project AOL",
+            "weight": 50.0
+          }
+        ]
+      },
+      {
+        "code": "COMP6799001",
+        "name": "Database Technology",
+        "scu": 3,
+        "components": [
+          {
+            "id": "COMP6799001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 14.0
+          },
+          {
+            "id": "COMP6799001-2",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 21.0
+          },
+          {
+            "id": "COMP6799001-3",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 25.0
+          },
+          {
+            "id": "COMP6799001-4",
+            "kind": "Lab",
+            "label": "Assignment",
+            "weight": 12.0
+          },
+          {
+            "id": "COMP6799001-5",
+            "kind": "Lab",
+            "label": "Final exam",
+            "weight": 18.0
+          },
+          {
+            "id": "COMP6799001-6",
+            "kind": "Theory",
+            "label": "Group project AOL",
+            "weight": 10.0
+          }
+        ]
+      },
+      {
+        "code": "COMP6820001",
+        "name": "Object Oriented Programming",
+        "scu": 2,
+        "components": [
+          {
+            "id": "COMP6820001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 20.0
+          },
+          {
+            "id": "COMP6820001-2",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 30.0
+          },
+          {
+            "id": "COMP6820001-3",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 50.0
+          }
+        ]
+      },
+      {
+        "code": "CPEN6247001",
+        "name": "Computer Networks",
+        "scu": 3,
+        "components": [
+          {
+            "id": "CPEN6247001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 10.0
+          },
+          {
+            "id": "CPEN6247001-2",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 25.0
+          },
+          {
+            "id": "CPEN6247001-3",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 15.0
+          },
+          {
+            "id": "CPEN6247001-4",
+            "kind": "Lab",
+            "label": "Assignment",
+            "weight": 35.0
+          },
+          {
+            "id": "CPEN6247001-5",
+            "kind": "Theory",
+            "label": "Case study AOL",
+            "weight": 15.0
+          }
+        ]
+      },
+      {
+        "code": "SCIE6063001",
+        "name": "Computational Physics",
+        "scu": 3,
+        "components": [
+          {
+            "id": "SCIE6063001-1",
+            "kind": "Theory",
+            "label": "Assignment",
+            "weight": 7.0
+          },
+          {
+            "id": "SCIE6063001-2",
+            "kind": "Theory",
+            "label": "Mid exam",
+            "weight": 28.0
+          },
+          {
+            "id": "SCIE6063001-3",
+            "kind": "Theory",
+            "label": "Final exam",
+            "weight": 28.0
+          },
+          {
+            "id": "SCIE6063001-4",
+            "kind": "Theory",
+            "label": "Case study AOL",
+            "weight": 7.0
+          },
+          {
+            "id": "SCIE6063001-5",
+            "kind": "Lab",
+            "label": "Assignment",
+            "weight": 30.0
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,12 @@
+node_modules
+dist
+.env*
+!.env.example
+private/
+*.xlsx
+*.local
+*.pem
+*.key
+.vercel
+test-results
+playwright-report
