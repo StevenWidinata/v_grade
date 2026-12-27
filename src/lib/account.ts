@@ -1,0 +1,61 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { sanitize } from './sanitize'
+import type { Changes } from './sync'
+import type { Scores } from './types'
+
+const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
+
+export const accountsEnabled = Boolean(url && key)
+
+let client: Promise<SupabaseClient> | undefined
+/** Loaded on demand so the page can draw before the auth library arrives. */
+export function supabase() {
+  client ??= import('@supabase/supabase-js').then(({ createClient }) => createClient(url!, key!))
+  return client
+}
+
+export async function loadScores(userId: string): Promise<Scores> {
+  const { data, error } = await (await supabase())
+    .from('scores')
+    .select('component_id, score')
+    .eq('user_id', userId)
+    .limit(1000)
+  if (error) throw error
+  return sanitize(Object.fromEntries(data.map((r) => [r.component_id, Number(r.score)])))
+}
+
+export async function pushScores(userId: string, changes: Changes) {
+  const db = (await supabase()).from('scores')
+  const rows = []
+  const gone = []
+  for (const [component_id, score] of changes) {
+    if (score === null) gone.push(component_id)
+    else rows.push({ user_id: userId, component_id, score })
+  }
+  if (rows.length) {
+    const { error } = await db.upsert(rows, { onConflict: 'user_id,component_id' })
+    if (error) throw error
+  }
+  if (gone.length) {
+    const { error } = await db.delete().eq('user_id', userId).in('component_id', gone)
+    if (error) throw error
+  }
+}
+
+/** Returns a message to show, or null when signed in. */
+export async function signIn(email: string, password: string): Promise<string | null> {
+  try {
+    const { error } = await (await supabase()).auth.signInWithPassword({ email, password })
+    if (!error) return null
+    if (error.code === 'invalid_credentials') return 'That email and password don’t match. Check both and try again.'
+    if (error.status === 429) return 'Too many tries. Wait a few minutes, then sign in again.'
+  } catch {
+    // Falls through to the connection message.
+  }
+  return 'Can’t reach your account right now. Check your connection and try again.'
+}
+
+export async function signOut() {
+  await (await supabase()).auth.signOut({ scope: 'local' })
+}

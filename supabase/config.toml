@@ -1,0 +1,5 @@
+project_id = "vgrade"
+
+[auth]
+# Accounts are added by hand in the dashboard. Nobody can register from the site.
+enable_signup = false

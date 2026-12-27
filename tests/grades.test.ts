@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import curriculum from '../src/data/curriculum.json'
 import { allCourses, average, courseResult, formatGpa, gradeFor, parseScore } from '../src/lib/grades'
-import { sanitize } from '../src/lib/store'
+import { sanitize } from '../src/lib/sanitize'
 import type { Course, Scores, Semester } from '../src/lib/types'
 
 const semesters = curriculum as Semester[]

@@ -33,8 +33,27 @@ h3:focus { outline: none; }
 
 .top { position: absolute; inset: 0 0 auto; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 72px; padding: 0 var(--edge); pointer-events: none; }
 .logo { font: 400 24px/1 'Titan One', sans-serif; color: var(--mint); }
-.top p { font-size: 14px; color: var(--ink-3); }
-.top p[data-failed] { color: var(--error); }
+.account { display: flex; align-items: center; gap: 16px; }
+.account > * { pointer-events: auto; }
+.account > p { font-size: 14px; color: var(--ink-3); text-align: right; }
+.account > p[data-failed] { color: var(--error); }
+.quiet, .solid { height: 40px; padding: 0 16px; border-radius: 8px; font-size: 15px; font-weight: 500; white-space: nowrap; transition: background-color 0.15s var(--ease); }
+.quiet { border: 1px solid var(--line); background: var(--raised); }
+.quiet:hover { background: #e6eeea; }
+.solid { border: 0; background: var(--mint); color: #fff; }
+.solid:hover { background: #065a3a; }
+.solid:disabled { background: var(--ink-3); cursor: default; }
+dialog { width: min(420px, 100% - 32px); padding: 28px; border: 0; border-radius: 16px; background: var(--raised); color: var(--ink); box-shadow: 0 24px 48px rgb(16 38 29 / 0.24); overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(16 38 29 / 0.4); }
+dialog h2 { font-size: 24px; }
+dialog h2 + p { margin: 8px 0 20px; color: var(--ink-2); }
+dialog label { display: block; margin-bottom: 6px; font-size: 15px; font-weight: 500; }
+dialog input { width: 100%; height: 44px; margin-bottom: 16px; padding: 0 12px; border: 1px solid var(--field); border-radius: 8px; background: var(--raised); }
+.form-error { color: var(--error); font-size: 15px; }
+.form-error:not(:empty) { margin-bottom: 16px; }
+.form-actions { display: flex; gap: 8px; }
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 24px; padding: 16px 20px; border-radius: 12px; background: #dcefe5; }
+.notice p { flex: 1 1 280px; }
 
 .hero { position: relative; overflow: clip; height: max(680px, min(100svh, 960px)); border-bottom: 1px solid var(--line); background: var(--raised); }
 .hero-copy { position: absolute; z-index: 2; top: clamp(104px, 17svh, 168px); left: var(--edge); width: min(520px, 100% - 48px); }
@@ -85,7 +104,8 @@ h2 { font-size: 36px; font-weight: 600; line-height: 1.1; letter-spacing: -0.025
 .score label { display: block; margin-bottom: 6px; font-size: 14px; line-height: 1.3; color: var(--ink-2); }
 .weight { display: block; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .score input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--field); border-radius: 8px; background: var(--raised); font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums; transition: border-color 0.15s var(--ease); }
-.score input:hover { border-color: var(--ink); }
+.score input:disabled { background: transparent; border-color: var(--line); }
+.score input:enabled:hover { border-color: var(--ink); }
 .score input:focus-visible { outline-offset: 0; border-color: var(--mint); }
 .score input[aria-invalid='true'] { border-color: var(--error); }
 .score-error { margin-top: 4px; font-size: 13px; color: var(--error); }

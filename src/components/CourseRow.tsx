@@ -3,9 +3,9 @@ import { subjectOf } from '../lib/subjects'
 import type { Course, Scores } from '../lib/types'
 import { ScoreField } from './ScoreField'
 
-type Props = { course: Course; scores: Scores; onScore: (id: string, value: number | null) => void }
+type Props = { course: Course; scores: Scores; disabled: boolean; onScore: (id: string, value: number | null) => void }
 
-export function CourseRow({ course, scores, onScore }: Props) {
+export function CourseRow({ course, scores, disabled, onScore }: Props) {
   const r = courseResult(course, scores)
   return (
     <li className="course" id={course.code}>
@@ -19,7 +19,7 @@ export function CourseRow({ course, scores, onScore }: Props) {
       </div>
       <div className="course-scores">
         {course.components.map((c) => (
-          <ScoreField key={c.id} component={c} courseName={course.name} value={scores[c.id]} onChange={(v) => onScore(c.id, v)} />
+          <ScoreField key={c.id} component={c} courseName={course.name} value={scores[c.id]} disabled={disabled} onChange={(v) => onScore(c.id, v)} />
         ))}
       </div>
       <div className="course-result" data-status={r.status}>

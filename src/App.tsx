@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react'
+import { Account } from './components/Account'
 import { CourseRow } from './components/CourseRow'
 import { TubeHero } from './components/TubeHero'
 import curriculum from './data/curriculum.json'
 import { allCourses, average, formatGpa, GRADE_SCALE } from './lib/grades'
 import { useScores } from './lib/store'
-import type { Scores, Semester } from './lib/types'
+import type { Semester } from './lib/types'
 
 const semesters = curriculum as Semester[]
 const courses = allCourses(semesters)
 const totalScu = courses.reduce((n, c) => n + c.scu, 0)
-const NONE: Scores = {}
 
 type Pick = 'all' | number
 const codesFor = (pick: Pick) => (pick === 'all' ? courses : semesters.find((s) => s.number === pick)!.courses).map((c) => c.code)
@@ -20,8 +20,8 @@ function semesterFromUrl() {
 }
 
 export function App() {
-  const { scores: stored, setScore, save } = useScores()
-  const scores = stored ?? NONE
+  const store = useScores()
+  const { scores, status, setScore, toCopy } = store
   const [pick, setPick] = useState<Pick>('all')
   const [shown, setShown] = useState(() => codesFor('all'))
   const [current, setCurrent] = useState(semesterFromUrl)
@@ -64,15 +64,12 @@ export function App() {
       <a className="skip" href="#scores">Skip to scores</a>
       <header className="top">
         <span className="logo" translate="no">vgrade</span>
-        <p aria-live="polite" data-failed={save === 'failed' ? '' : undefined}>
-          {save === 'saved' && 'Saved in this browser'}
-          {save === 'failed' && 'Not saved. Allow site data in your browser settings'}
-        </p>
+        <Account user={store.user} save={store.save} status={status} signOut={store.signOut} />
       </header>
 
       <main>
         <TubeHero courses={courses} shown={shown} scores={scores} totalScu={totalScu} onSqueeze={() => squeeze(pick)} onOpen={open}>
-          <h1>{ipk.value === null ? 'Every score in, one IPK out' : `Your IPK is ${formatGpa(ipk.value)}`}</h1>
+          <h1>{status === 'loading' ? 'Loading your scores…' : ipk.value === null ? 'Every score in, one IPK out' : `Your IPK is ${formatGpa(ipk.value)}`}</h1>
           <p className="lede">
             {ipk.value === null
               ? 'Pick a course from the pile and type in its assignment, mid and final scores.'
@@ -113,12 +110,24 @@ export function App() {
               </div>
             </dl>
           </div>
+          {status === 'load-failed' && (
+            <div className="notice" role="alert">
+              <p>Your scores didn’t load. Check your connection, then try again.</p>
+              <button type="button" className="solid" onClick={store.retry}>Try again</button>
+            </div>
+          )}
+          {toCopy && (
+            <div className="notice">
+              <p>Your account is empty, and this browser has {Object.keys(toCopy).length} scores.</p>
+              <button type="button" className="solid" onClick={store.copyToAccount}>Copy them to my account</button>
+            </div>
+          )}
           {!complete && ipsSoFar.value !== null && (
             <p className="note">Letters in grey are estimates from the scores you have. A course counts toward your IPK once every score is in.</p>
           )}
           <ul className="courses">
             {semester.courses.map((c) => (
-              <CourseRow key={c.code} course={c} scores={scores} onScore={setScore} />
+              <CourseRow key={c.code} course={c} scores={scores} onScore={setScore} disabled={status !== 'ready'} />
             ))}
           </ul>
         </section>

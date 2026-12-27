@@ -1,5 +1,7 @@
 # Vgrade
 
+Live at https://vgrade-one.vercel.app
+
 A grade calculator for college. Type in each assignment, mid and final score, and it works out the grade per course, the IPS per semester and the IPK overall. Courses squirt out of a toothpaste tube as pills you can drag, throw and click.
 
 ## Run it

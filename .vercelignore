@@ -1,0 +1,7 @@
+private
+.env*
+dist
+node_modules
+supabase
+tests
+*.xlsx

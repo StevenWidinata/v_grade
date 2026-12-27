@@ -2,9 +2,9 @@ import { useEffect, useId, useState } from 'react'
 import { parseScore } from '../lib/grades'
 import type { Component } from '../lib/types'
 
-type Props = { component: Component; courseName: string; value: number | undefined; onChange: (value: number | null) => void }
+type Props = { component: Component; courseName: string; value: number | undefined; disabled: boolean; onChange: (value: number | null) => void }
 
-export function ScoreField({ component, courseName, value, onChange }: Props) {
+export function ScoreField({ component, courseName, value, disabled, onChange }: Props) {
   const id = useId()
   const [text, setText] = useState(value === undefined ? '' : String(value))
   const parsed = parseScore(text)
@@ -29,6 +29,7 @@ export function ScoreField({ component, courseName, value, onChange }: Props) {
         inputMode="decimal"
         autoComplete="off"
         maxLength={6}
+        disabled={disabled}
         value={text}
         aria-invalid={!parsed.ok}
         aria-describedby={parsed.ok ? undefined : `${id}-error`}
