@@ -1,4 +1,4 @@
-import { type PointerEvent, type ReactNode, useCallback, useEffect, useRef } from 'react'
+import { type PointerEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { courseResult } from '../lib/grades'
 import { subjectOf } from '../lib/subjects'
 import { TubeScene } from '../lib/tubeScene'
@@ -6,11 +6,11 @@ import type { Course, Scores } from '../lib/types'
 
 type Props = {
   courses: Course[]
-  /** Codes to squirt. A new array squirts again. */
+  /** Codes the tube is filled with. A new array empties the pile and refills it. */
   shown: string[]
   scores: Scores
   totalScu: number
-  onSqueeze: () => void
+  onReset: () => void
   onOpen: (code: string) => void
   children: ReactNode
 }
@@ -25,7 +25,7 @@ const shade = (s: number) => {
   return `M62 128C68 146 80 152 98 156C180 ${160 - p} 300 ${170 - p} 442 182V160C300 ${150 - p} 180 ${142 - p} 98 138C82 136 70 134 62 128Z`
 }
 
-export function TubeHero({ courses, shown, scores, totalScu, onSqueeze, onOpen, children }: Props) {
+export function TubeHero({ courses, shown, scores, totalScu, onReset, onOpen, children }: Props) {
   const stage = useRef<HTMLElement>(null)
   const copy = useRef<HTMLDivElement>(null)
   const tube = useRef<HTMLButtonElement>(null)
@@ -35,6 +35,7 @@ export function TubeHero({ courses, shown, scores, totalScu, onSqueeze, onOpen, 
   const shownRef = useRef(shown)
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const dragged = useRef(false)
+  const [left, setLeft] = useState(shown.length)
   shownRef.current = shown
 
   const drawTube = useCallback((s: number) => {
@@ -54,7 +55,7 @@ export function TubeHero({ courses, shown, scores, totalScu, onSqueeze, onOpen, 
       const s = new TubeScene({ stage: stage.current, tube: tube.current, copy: copy.current, pills: pills.current, drawTube }, reduced)
       scene.current = s
       tube.current.dataset.ready = ''
-      s.squirt(shownRef.current)
+      s.load(shownRef.current)
 
       let timer = 0
       let first = true
@@ -84,7 +85,8 @@ export function TubeHero({ courses, shown, scores, totalScu, onSqueeze, onOpen, 
   }, [drawTube])
 
   useEffect(() => {
-    scene.current?.squirt(shown)
+    setLeft(shown.length)
+    scene.current?.load(shown)
   }, [shown])
 
   const at = (e: PointerEvent) => {
@@ -102,6 +104,21 @@ export function TubeHero({ courses, shown, scores, totalScu, onSqueeze, onOpen, 
     <section className="hero" ref={stage} aria-label="Overview">
       <div className="hero-copy" ref={copy}>
         {children}
+        <div className="tube-stock">
+          <p role="status">{left > 0 ? `Press the tube. ${left} ${left === 1 ? 'course' : 'courses'} left.` : 'The tube is empty.'}</p>
+          {left === 0 && (
+            <button
+              type="button"
+              className="solid"
+              onClick={() => {
+                onReset()
+                tube.current?.focus({ preventScroll: true })
+              }}
+            >
+              Reset
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="pile">
@@ -152,12 +169,17 @@ export function TubeHero({ courses, shown, scores, totalScu, onSqueeze, onOpen, 
         ref={tube}
         type="button"
         className="tube"
-        aria-label="Squeeze the tube again"
+        aria-label={left > 0 ? 'Squeeze out one course' : 'The tube is empty'}
+        aria-disabled={left === 0}
         onPointerDown={() => scene.current?.press(true)}
         onPointerUp={() => scene.current?.press(false)}
         onPointerLeave={() => scene.current?.press(false)}
         onPointerCancel={() => scene.current?.press(false)}
-        onClick={onSqueeze}
+        onKeyDown={(e) => {
+          // Holding Enter counts as one press.
+          if (e.repeat && e.key === 'Enter') e.preventDefault()
+        }}
+        onClick={() => scene.current && setLeft(scene.current.next())}
       >
         <svg ref={svg} viewBox="0 0 480 200" aria-hidden="true">
           <defs>

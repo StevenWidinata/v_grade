@@ -5,6 +5,8 @@ const { Bodies, Body, Composite, Constraint, Engine, Sleeping } = Matter
 const STEP = 1000 / 60
 const TILT = (24 * Math.PI) / 180
 const DIR = { x: -Math.cos(TILT), y: Math.sin(TILT) }
+/** Ticks between two pills. */
+const GAP = 10
 const SOLID = 0x0001
 const PILL = 0x0002
 
@@ -21,7 +23,7 @@ export type SceneParts = {
 }
 
 /**
- * Physics for the hero: a tube that squirts pills which fall, collide and pile up.
+ * Physics for the hero: a tube that squirts one pill per press, which fall, collide and pile up.
  * Runs on its own frame loop outside React and stops completely once everything rests.
  */
 export class TubeScene {
@@ -30,7 +32,10 @@ export class TubeScene {
   private live = new Map<string, Pill>()
   private leaving: Pill[] = []
   private queue: Queued[] = []
+  /** Pills still in the tube, and pills already squirted out. */
+  private stock: string[] = []
   private ids: string[] = []
+  private nextAt = 0
   private tick = 0
   private frame = 0
   private last = 0
@@ -78,10 +83,11 @@ export class TubeScene {
     return changed
   }
 
-  /** Lets the current pile fall away, then squirts these pills out. */
-  squirt(ids: string[]) {
-    this.ids = ids
-    const hadPile = this.live.size > 0
+  /** Lets the current pile fall away and fills the tube with these pills. */
+  load(ids: string[]) {
+    this.stock = [...ids]
+    this.ids = []
+    this.queue = []
     for (const p of this.live.values()) {
       Sleeping.set(p.body, false)
       p.body.collisionFilter.mask = 0
@@ -89,20 +95,32 @@ export class TubeScene {
     }
     this.live.clear()
     this.release()
-    let at = this.tick + (hadPile ? 26 : 12)
-    this.queue = ids.map((id) => {
-      const q = { id, at }
-      at += 10
-      return q
-    })
     if (this.reduced) this.settleNow()
     else this.wake()
   }
 
-  /** Runs the whole drop without showing it: reduced motion, and after a resize. */
+  /** Squirts out the next pill. Returns how many are still in the tube. */
+  next() {
+    const id = this.stock.shift()
+    if (id === undefined) return 0
+    this.ids.push(id)
+    // Fast presses wait their turn, so a pill has left the nozzle before the next one.
+    this.nextAt = Math.max(this.tick + 1, this.nextAt + GAP)
+    this.queue.push({ id, at: this.nextAt })
+    if (this.reduced) this.finish()
+    else this.wake()
+    return this.stock.length
+  }
+
+  /** Drops every pill that is out again without showing it: after a resize. */
   settleNow() {
     this.clear()
-    this.queue = this.ids.map((id, i) => ({ id, at: this.tick + i * 10 }))
+    this.queue = this.ids.map((id, i) => ({ id, at: this.tick + i * GAP }))
+    this.finish()
+  }
+
+  /** Runs the physics to rest without showing it. */
+  private finish() {
     for (let i = 0; i < 900; i++) {
       this.step()
       if (!this.queue.length && this.resting()) break

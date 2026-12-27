@@ -61,6 +61,8 @@ h1 { font-size: clamp(40px, 5.4vw, 76px); font-weight: 600; line-height: 1.02; l
 .lede { max-width: 44ch; margin-top: 20px; font-size: 18px; color: var(--ink-2); text-wrap: pretty; }
 .hero-copy .segments { margin-top: 28px; }
 
+.tube-stock { display: flex; align-items: center; gap: 16px; height: 40px; margin-top: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
 .segments { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: #e6eeea; }
 .segments button { min-width: 40px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font-size: 15px; font-weight: 500; white-space: nowrap; transition: background-color 0.15s var(--ease), color 0.15s var(--ease); }
 .segments button:hover { background: rgb(255 255 255 / 0.6); color: var(--ink); }

@@ -35,7 +35,7 @@ export function App() {
   const complete = ips.courses === semester.courses.length
   const pending = ipkSoFar.courses > ipk.courses
 
-  const squeeze = (next: Pick) => {
+  const fill = (next: Pick) => {
     setPick(next)
     setShown(codesFor(next))
   }
@@ -68,17 +68,17 @@ export function App() {
       </header>
 
       <main>
-        <TubeHero courses={courses} shown={shown} scores={scores} totalScu={totalScu} onSqueeze={() => squeeze(pick)} onOpen={open}>
+        <TubeHero courses={courses} shown={shown} scores={scores} totalScu={totalScu} onReset={() => fill(pick)} onOpen={open}>
           <h1>{status === 'loading' ? 'Loading your scores…' : ipk.value === null ? 'Every score in, one IPK out' : `Your IPK is ${formatGpa(ipk.value)}`}</h1>
           <p className="lede">
             {ipk.value === null
-              ? 'Pick a course from the pile and type in its assignment, mid and final scores.'
+              ? 'Squeeze a course out of the tube, click it and type in its assignment, mid and final scores.'
               : `${ipk.courses} of ${courses.length} courses graded, ${ipk.scu} of ${totalScu} SCU.`}
             {ipk.value !== null && pending && ` Counting the scores you have so far in the rest, it heads to ${formatGpa(ipkSoFar.value)}.`}
           </p>
           <div className="segments" role="group" aria-label="Courses in the tube">
             {(['all', ...semesters.map((s) => s.number)] as Pick[]).map((p) => (
-              <button key={p} type="button" aria-pressed={pick === p} onClick={() => squeeze(p)}>
+              <button key={p} type="button" aria-pressed={pick === p} onClick={() => fill(p)}>
                 {p === 'all' ? 'All' : `Semester ${p}`}
               </button>
             ))}
