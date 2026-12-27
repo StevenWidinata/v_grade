@@ -13,6 +13,8 @@ npm run dev
 
 `npm test` checks the grade maths. `npm run build` makes the production build.
 
+Every push to `main` deploys to the live site through Vercel.
+
 ## How grades are worked out
 
 - Score times weight, added up, then rounded up to a whole number and matched to the grade table.
