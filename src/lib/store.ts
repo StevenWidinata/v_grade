@@ -87,7 +87,11 @@ export function useScores() {
         })
         stop = () => data.subscription.unsubscribe()
       })
-      .catch(() => live && setUser(null))
+      .catch(() => {
+        if (!live) return
+        setUser(null)
+        setWatching(false)
+      })
     return () => {
       live = false
       stop()

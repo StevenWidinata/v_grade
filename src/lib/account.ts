@@ -12,7 +12,12 @@ export const accountsEnabled = Boolean(url && key)
 let client: Promise<SupabaseClient> | undefined
 /** Loaded on demand so the page can draw before the auth library arrives. */
 export function supabase() {
-  client ??= import('@supabase/supabase-js').then(({ createClient }) => createClient(url!, key!))
+  client ??= import('@supabase/supabase-js')
+    .then(({ createClient }) => createClient(url!, key!))
+    .catch((e) => {
+      client = undefined // so the next try downloads it again
+      throw e
+    })
   return client
 }
 
@@ -109,7 +114,7 @@ export async function signIn(email: string, password: string): Promise<string | 
   } catch {
     // Falls through to the connection message.
   }
-  return 'Can’t reach your account right now. Check your connection and try again.'
+  return 'Can’t reach your account right now. Check your connection, reload the page and try again.'
 }
 
 export async function signOut() {
