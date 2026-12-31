@@ -10,6 +10,8 @@ type Props = {
   shown: string[]
   scores: Scores
   totalScu: number
+  /** The tube holds a friend's courses: it changes colour and name. */
+  friend: boolean
   onReset: () => void
   onOpen: (code: string) => void
   /** Painted behind everything in the hero. */
@@ -27,7 +29,7 @@ const shade = (s: number) => {
   return `M62 128C68 146 80 152 98 156C180 ${160 - p} 300 ${170 - p} 442 182V160C300 ${150 - p} 180 ${142 - p} 98 138C82 136 70 134 62 128Z`
 }
 
-export function TubeHero({ courses, shown, scores, totalScu, onReset, onOpen, background, children }: Props) {
+export function TubeHero({ courses, shown, scores, totalScu, friend, onReset, onOpen, background, children }: Props) {
   const stage = useRef<HTMLElement>(null)
   const copy = useRef<HTMLDivElement>(null)
   const tube = useRef<HTMLButtonElement>(null)
@@ -197,6 +199,7 @@ export function TubeHero({ courses, shown, scores, totalScu, onReset, onOpen, ba
         ref={tube}
         type="button"
         className="tube"
+        data-friend={friend ? '' : undefined}
         aria-label={left > 0 ? 'Squeeze out one course' : 'The tube is empty'}
         aria-disabled={left === 0}
         onPointerDown={() => scene.current?.press(true)}
@@ -212,9 +215,9 @@ export function TubeHero({ courses, shown, scores, totalScu, onReset, onOpen, ba
         <svg ref={svg} viewBox="0 0 480 200" aria-hidden="true">
           <defs>
             <linearGradient id="paste" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#5a72ff" />
-              <stop offset=".45" stopColor="#2f45ea" />
-              <stop offset="1" stopColor="#2132c0" />
+              <stop offset="0" style={{ stopColor: 'var(--tube-light)' }} />
+              <stop offset=".45" style={{ stopColor: 'var(--tube-mid)' }} />
+              <stop offset="1" style={{ stopColor: 'var(--tube-dark)' }} />
             </linearGradient>
             <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="#fff" stopOpacity=".3" />
@@ -232,25 +235,25 @@ export function TubeHero({ courses, shown, scores, totalScu, onReset, onOpen, ba
               <stop offset="1" stopColor="#5fe0a0" />
             </linearGradient>
             <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#ff8a70" />
-              <stop offset=".5" stopColor="#fb6546" />
-              <stop offset="1" stopColor="#d9482b" />
+              <stop offset="0" style={{ stopColor: 'var(--cap-light)' }} />
+              <stop offset=".5" style={{ stopColor: 'var(--cap-mid)' }} />
+              <stop offset="1" style={{ stopColor: 'var(--cap-dark)' }} />
             </linearGradient>
           </defs>
           <path d="M2 80Q0 100 2 120L42 126V74Z" fill="url(#cap)" />
           <path d="M8 86L40 81" stroke="#fff" strokeOpacity=".55" strokeWidth="4" strokeLinecap="round" />
           <rect x="38" y="66" width="28" height="68" rx="6" fill="url(#cap)" />
-          <path d="M46 72V128M54 72V128" stroke="#b93a20" strokeOpacity=".45" strokeWidth="2" />
+          <path d="M46 72V128M54 72V128" stroke="#14195c" strokeOpacity=".3" strokeWidth="2" />
           <path className="tube-body" d={body(0)} fill="url(#paste)" />
           <path className="tube-body" d={body(0)} fill="url(#stripes)" />
           <path className="tube-body" d={body(0)} fill="url(#sheen)" />
-          <path className="tube-shade" d={shade(0)} fill="#101a6e" fillOpacity=".35" />
+          <path className="tube-shade" d={shade(0)} style={{ fill: 'var(--tube-shade)' }} fillOpacity=".35" />
           <path className="tube-shine" d={shine(0)} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="9" strokeLinecap="round" />
-          <path d="M438 14H466Q472 14 472 20V180Q472 186 466 186H438Z" fill="#2132c0" />
-          <path d="M446 18V182M454 18V182M462 18V182" stroke="#101a6e" strokeOpacity=".6" strokeWidth="2" />
+          <path d="M438 14H466Q472 14 472 20V180Q472 186 466 186H438Z" style={{ fill: 'var(--tube-dark)' }} />
+          <path d="M446 18V182M454 18V182M462 18V182" style={{ stroke: 'var(--tube-shade)' }} strokeOpacity=".6" strokeWidth="2" />
           <g className="tube-label" transform="translate(230 100)">
-            <text className="tube-name" textAnchor="middle" y="20">vgrade</text>
-            <text className="tube-net" textAnchor="middle" y="46">Net {totalScu} SCU</text>
+            <text className="tube-name" textAnchor="middle" y="20">{friend ? 'friend' : 'vgrade'}</text>
+            <text className="tube-net" textAnchor="middle" y="46">{friend ? 'Not saved' : `Net ${totalScu} SCU`}</text>
           </g>
         </svg>
       </button>

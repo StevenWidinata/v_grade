@@ -6,6 +6,7 @@ import { GradeScale } from './components/GradeScale'
 import { TubeHero } from './components/TubeHero'
 import curriculum from './data/curriculum.json'
 import { flavourOf, MIXED } from './lib/flavours'
+import { useFriend } from './lib/friend'
 import { allCourses, average, formatGpa } from './lib/grades'
 import { useScores } from './lib/store'
 import type { Semester } from './lib/types'
@@ -25,7 +26,10 @@ function semesterFromUrl() {
 
 export function App() {
   const store = useScores()
-  const { scores, status, setScore, toCopy } = store
+  const friend = useFriend()
+  const { toCopy } = store
+  const { scores, setScore } = friend.on ? friend : store
+  const status = friend.on ? 'ready' : store.status
   const [pick, setPick] = useState<Pick>('all')
   const [shown, setShown] = useState(() => codesFor('all'))
   const [current, setCurrent] = useState(semesterFromUrl)
@@ -49,6 +53,12 @@ export function App() {
   const fill = (next: Pick) => {
     setPick(next)
     setShown(codesFor(next))
+  }
+
+  const switchTo = (toFriend: boolean) => {
+    if (friend.on === toFriend) return
+    friend.turn(toFriend)
+    fill(pick)
   }
 
   const goTo = (n: number) => {
@@ -77,15 +87,27 @@ export function App() {
       <a className="skip" href="#scores">Skip to scores</a>
       <header className="top">
         <span className="logo" translate="no">vgrade</span>
-        <Account user={store.user} save={store.save} status={status} signOut={store.signOut} />
+        <div className="segments whose" role="group" aria-label="Whose scores">
+          <button type="button" aria-pressed={!friend.on} onClick={() => switchTo(false)}>Mine</button>
+          <button type="button" aria-pressed={friend.on} onClick={() => switchTo(true)}>A friend’s</button>
+        </div>
+        <Account user={store.user} save={store.save} status={store.status} signOut={store.signOut} friend={friend.on} />
       </header>
 
       <main>
-        <TubeHero courses={courses} shown={shown} scores={scores} totalScu={totalScu} onReset={() => fill(pick)} onOpen={open} background={<Flood color={pickColor(pick)} from={pickButton} />}>
-          <h1>{status === 'loading' ? 'Loading your scores…' : ipk.value === null ? 'Every score in, one IPK out' : `Your IPK is ${formatGpa(ipk.value)}`}</h1>
+        <TubeHero courses={courses} shown={shown} scores={scores} totalScu={totalScu} friend={friend.on} onReset={() => fill(pick)} onOpen={open} background={<Flood color={pickColor(pick)} from={pickButton} />}>
+          <h1>{status === 'loading'
+            ? 'Loading your scores…'
+            : ipk.value !== null
+              ? `${friend.on ? 'Their' : 'Your'} IPK is ${formatGpa(ipk.value)}`
+              : friend.on
+                ? 'Work out a friend’s IPK'
+                : 'Every score in, one IPK out'}</h1>
           <p className="lede">
             {ipk.value === null
-              ? 'Squeeze a course out of the tube, click it and type in its assignment, mid and final scores.'
+              ? friend.on
+                ? 'Type in their scores. Nothing here is saved, and your own scores stay as they are.'
+                : 'Squeeze a course out of the tube, click it and type in its assignment, mid and final scores.'
               : `${ipk.courses} of ${courses.length} courses graded, ${ipk.scu} of ${totalScu} SCU.`}
             {ipk.value !== null && pending && ` Counting the scores you have so far in the rest, it heads to ${formatGpa(ipkSoFar.value)}.`}
           </p>
@@ -144,22 +166,32 @@ export function App() {
               </div>
             </dl>
           </div>
+          {friend.on && (
+            <div className="notice">
+              <p>{friend.cleared ? 'Cleared. Ready for the next friend.' : 'These are a friend’s scores. They stay on this page and are gone when you close or reload it.'}</p>
+              {friend.cleared ? (
+                <button type="button" className="solid" onClick={friend.undo}>Undo</button>
+              ) : (
+                Object.keys(scores).length > 0 && <button type="button" className="solid" onClick={friend.clear}>Clear their scores</button>
+              )}
+            </div>
+          )}
           {status === 'load-failed' && (
             <div className="notice" role="alert">
               <p>Your scores didn’t load. Check your connection, then try again.</p>
               <button type="button" className="solid" onClick={store.retry}>Try again</button>
             </div>
           )}
-          {toCopy && (
+          {!friend.on && toCopy && (
             <div className="notice">
               <p>Your account is empty, and this browser has {Object.keys(toCopy).length} scores.</p>
               <button type="button" className="solid" onClick={store.copyToAccount}>Copy them to my account</button>
             </div>
           )}
           {!complete && ipsSoFar.value !== null && (
-            <p className="note">A letter in an outlined circle is an estimate from the scores you have. A course counts toward your IPK once every score is in.</p>
+            <p className="note">A letter in an outlined circle is an estimate from the scores you have. A course counts toward the IPK once every score is in.</p>
           )}
-          <ul className="courses">
+          <ul className="courses" key={friend.on ? 'friend' : 'mine'}>
             {semester.courses.map((c) => (
               <CourseRow key={c.code} course={c} scores={scores} onScore={setScore} disabled={status !== 'ready'} />
             ))}

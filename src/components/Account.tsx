@@ -2,9 +2,12 @@ import { type FormEvent, useRef, useState } from 'react'
 import { accountsEnabled, signIn } from '../lib/account'
 import type { useScores } from '../lib/store'
 
-type Props = Pick<ReturnType<typeof useScores>, 'user' | 'save' | 'status' | 'signOut'>
+type Props = Pick<ReturnType<typeof useScores>, 'user' | 'save' | 'status' | 'signOut'> & {
+  /** A friend's scores are on screen, which are never saved. */
+  friend: boolean
+}
 
-export function Account({ user, save, status, signOut }: Props) {
+export function Account({ user, save, status, signOut, friend }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -35,17 +38,19 @@ export function Account({ user, save, status, signOut }: Props) {
   }
 
   const note =
-    status !== 'ready'
-      ? ''
-      : save === 'saving'
-        ? 'Saving…'
-        : save === 'failed'
-          ? user
-            ? 'Not saved yet. Trying again'
-            : 'Not saved. Allow site data in your browser settings'
-          : user
-            ? 'Saved to your account'
-            : 'Saved in this browser'
+    friend && save === 'saved'
+      ? 'Nothing here is saved'
+      : status !== 'ready'
+        ? ''
+        : save === 'saving'
+          ? 'Saving…'
+          : save === 'failed'
+            ? user
+              ? 'Not saved yet. Trying again'
+              : 'Not saved. Allow site data in your browser settings'
+            : user
+              ? 'Saved to your account'
+              : 'Saved in this browser'
 
   return (
     <div className="account">
