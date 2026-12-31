@@ -1,7 +1,7 @@
 import { type PointerEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { courseResult } from '../lib/grades'
 import { subjectOf } from '../lib/subjects'
-import { TubeScene } from '../lib/tubeScene'
+import type { TubeScene } from '../lib/tubeScene'
 import type { Course, Scores } from '../lib/types'
 
 type Props = {
@@ -41,6 +41,8 @@ export function TubeHero({ courses, shown, scores, totalScu, friend, onReset, on
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const dragged = useRef(false)
   const [left, setLeft] = useState(shown.length)
+  /** The physics did not download. Scores still work without it. */
+  const [broken, setBroken] = useState(false)
   shownRef.current = shown
   const coursesRef = useRef(courses)
   coursesRef.current = courses
@@ -76,7 +78,8 @@ export function TubeHero({ courses, shown, scores, totalScu, friend, onReset, on
   useEffect(() => {
     let stop = false
     let cleanup = () => {}
-    document.fonts.ready.then(() => {
+    // The physics comes separately, so the page itself is ready sooner.
+    Promise.all([import('../lib/tubeScene'), document.fonts.ready]).then(([{ TubeScene }]) => {
       if (stop || !stage.current || !tube.current || !copy.current) return
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
       const s = new TubeScene({ stage: stage.current, tube: tube.current, copy: copy.current, pills: pills.current, drawTube, splash }, reduced)
@@ -105,7 +108,7 @@ export function TubeHero({ courses, shown, scores, totalScu, friend, onReset, on
         s.destroy()
         scene.current = null
       }
-    })
+    }).catch(() => !stop && setBroken(true))
     return () => {
       stop = true
       cleanup()
@@ -134,7 +137,12 @@ export function TubeHero({ courses, shown, scores, totalScu, friend, onReset, on
       <div className="hero-copy" ref={copy}>
         {children}
         <div className="tube-stock">
-          <p role="status">{left > 0 ? `Press the tube. ${left} ${left === 1 ? 'course' : 'courses'} left.` : 'The tube is empty.'}</p>
+          <p role="status">{broken ? 'The tube didn’t load. Your scores below still work.' : left > 0 ? `Press the tube. ${left} ${left === 1 ? 'course' : 'courses'} left.` : 'The tube is empty.'}</p>
+          {broken && (
+            <button type="button" className="solid" onClick={() => location.reload()}>
+              Reload
+            </button>
+          )}
           {left === 0 && (
             <button
               type="button"
@@ -205,8 +213,8 @@ export function TubeHero({ courses, shown, scores, totalScu, friend, onReset, on
         type="button"
         className="tube"
         data-friend={friend ? '' : undefined}
-        aria-label={left > 0 ? 'Squeeze out one course' : 'The tube is empty'}
-        aria-disabled={left === 0}
+        aria-label={left > 0 ? 'Press the tube to squeeze out one course' : 'The tube is empty'}
+        aria-disabled={left === 0 || broken}
         onPointerDown={() => scene.current?.press(true)}
         onPointerUp={() => scene.current?.press(false)}
         onPointerLeave={() => scene.current?.press(false)}

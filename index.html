@@ -3,13 +3,52 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#ff9ccb" />
-    <meta name="description" content="Work out your IPS and IPK from every assignment, mid and final, semester by semester." />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Vgrade: IPS and IPK calculator</title>
+    <meta name="description" content="Work out your IPS and IPK from every assignment, mid and final score, and see what you need on the final. Free, and you don't need an account." />
+    <meta name="theme-color" content="#ff9ccb" />
+    <link rel="canonical" href="https://vgrade-one.vercel.app/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="./node_modules/@fontsource/titan-one/files/titan-one-latin-400-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="./node_modules/@fontsource-variable/onest/files/onest-latin-wght-normal.woff2" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vgrade" />
+    <meta property="og:url" content="https://vgrade-one.vercel.app/" />
+    <meta property="og:title" content="Vgrade: every score in, one IPK out" />
+    <meta property="og:description" content="Work out your IPS and IPK from every score, and see what you need on the final." />
+    <meta property="og:image" content="https://vgrade-one.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A blue Vgrade toothpaste tube above a pile of colourful pills, each with a course name and its grade" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Vgrade",
+        "url": "https://vgrade-one.vercel.app/",
+        "description": "Works out IPS and IPK from every assignment, mid and final score, and the score needed on the final for a grade.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "inLanguage": "en",
+        "isAccessibleForFree": true
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- The first thing to draw, before the app loads and takes over. Same words and classes as App.tsx. -->
+      <header class="top"><span class="logo" translate="no">vgrade</span></header>
+      <main>
+        <section class="hero">
+          <div class="hero-copy">
+            <h1>Every score in, one IPK out</h1>
+            <p class="lede">Squeeze a course out of the tube, click it and type in its assignment, mid and final scores.</p>
+            <noscript><p class="lede">Vgrade needs JavaScript to do the maths. Turn it on, then reload.</p></noscript>
+          </div>
+        </section>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

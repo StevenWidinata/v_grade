@@ -1,13 +1,13 @@
 import { type FormEvent, useRef, useState } from 'react'
-import { accountsEnabled, signIn } from '../lib/account'
+import { accountsEnabled } from '../lib/account'
 import type { useScores } from '../lib/store'
 
-type Props = Pick<ReturnType<typeof useScores>, 'user' | 'save' | 'status' | 'signOut'> & {
+type Props = Pick<ReturnType<typeof useScores>, 'user' | 'save' | 'status' | 'signIn' | 'signOut'> & {
   /** A friend's scores are on screen, which are never saved. */
   friend: boolean
 }
 
-export function Account({ user, save, status, signOut, friend }: Props) {
+export function Account({ user, save, status, signIn, signOut, friend }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

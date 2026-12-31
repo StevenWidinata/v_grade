@@ -16,6 +16,28 @@ export function supabase() {
   return client
 }
 
+/** Supabase's own key for a stored sign-in. */
+const isSessionKey = (key: string | null) => key !== null && /^sb-.+-auth-token/.test(key)
+
+/** Whether someone may be signed in here. Everyone else never downloads the auth library. */
+export function mayBeSignedIn() {
+  if (!accountsEnabled) return false
+  try {
+    return location.hash.includes('access_token=') || Object.keys(localStorage).some(isSessionKey)
+  } catch {
+    return false
+  }
+}
+
+/** Calls back when another tab signs in. */
+export function onOtherTabSignIn(run: () => void) {
+  const listen = (e: StorageEvent) => {
+    if (isSessionKey(e.key) && e.newValue) run()
+  }
+  window.addEventListener('storage', listen)
+  return () => window.removeEventListener('storage', listen)
+}
+
 export async function loadScores(userId: string): Promise<Scores> {
   const { data, error } = await (await supabase())
     .from('scores')

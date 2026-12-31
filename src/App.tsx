@@ -151,23 +151,23 @@ export function App() {
           <button type="button" aria-pressed={!friend.on} onClick={() => switchTo(false)}>Mine</button>
           <button type="button" aria-pressed={friend.on} onClick={() => switchTo(true)}>A friend’s</button>
         </div>
-        <Account user={store.user} save={store.save} status={store.status} signOut={store.signOut} friend={friend.on} />
+        <Account user={store.user} save={store.save} status={store.status} signIn={store.signIn} signOut={store.signOut} friend={friend.on} />
       </header>
 
       <main>
         <TubeHero courses={courses} shown={shown} scores={scores} totalScu={totalScu} friend={friend.on} onReset={() => fill(pick)} onOpen={open} background={<Flood color={pickColor(pick)} from={pickButton} />}>
-          <h1>{status === 'loading'
-            ? 'Loading your scores…'
-            : ipk.value !== null
-              ? `${friend.on ? 'Their' : 'Your'} IPK is ${formatGpa(ipk.value)}`
-              : friend.on
-                ? 'Work out a friend’s IPK'
-                : 'Every score in, one IPK out'}</h1>
+          <h1>{ipk.value !== null
+            ? `${friend.on ? 'Their' : 'Your'} IPK is ${formatGpa(ipk.value)}`
+            : friend.on
+              ? 'Work out a friend’s IPK'
+              : 'Every score in, one IPK out'}</h1>
           <p className="lede">
             {ipk.value === null
               ? friend.on
                 ? 'Type in their scores. Nothing here is saved, and your own scores stay as they are.'
-                : 'Squeeze a course out of the tube, click it and type in its assignment, mid and final scores.'
+                : status === 'loading'
+                  ? 'Loading your scores…'
+                  : 'Squeeze a course out of the tube, click it and type in its assignment, mid and final scores.'
               : `${ipk.courses} of ${courses.length} courses graded, ${ipk.scu} of ${totalScu} SCU.`}
             {ipk.value !== null && pending && ` Counting the scores you have so far in the rest, it heads to ${formatGpa(ipkSoFar.value)}.`}
           </p>

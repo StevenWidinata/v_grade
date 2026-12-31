@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { accountsEnabled, loadCourses, loadScores, pushCourses, pushScores, signOut as endSession, supabase } from './account'
+import { accountsEnabled, loadCourses, loadScores, mayBeSignedIn, onOtherTabSignIn, pushCourses, pushScores, signIn as startSession, signOut as endSession, supabase } from './account'
 import { sanitizeCourses, withCourse } from './courses'
 import { sanitize } from './sanitize'
 import { createSync, type SyncState } from './sync'
@@ -58,7 +58,9 @@ const flush = (q: Queues) => Promise.all([q.scores.flush(), q.courses.flush()])
  * Signed in, the account is the source of truth and every edit is sent to it.
  */
 export function useScores() {
-  const [user, setUser] = useState<User | null | undefined>(accountsEnabled ? undefined : null)
+  const [user, setUser] = useState<User | null | undefined>(() => (mayBeSignedIn() ? undefined : null))
+  /** Whether to load the auth library and follow the sign-in. */
+  const [watching, setWatching] = useState(mayBeSignedIn)
   const [scores, setScores] = useState<Scores>({})
   const [courses, setCourses] = useState<CustomCourse[]>([])
   const [status, setStatus] = useState<Status>('loading')
@@ -70,8 +72,10 @@ export function useScores() {
   const sync = useRef<Queues | null>(null)
   const userId = user === undefined ? undefined : (user?.id ?? null)
 
+  useEffect(() => (accountsEnabled ? onOtherTabSignIn(() => setWatching(true)) : undefined), [])
+
   useEffect(() => {
-    if (!accountsEnabled) return
+    if (!watching) return
     let live = true
     let stop = () => {}
     supabase()
@@ -88,7 +92,7 @@ export function useScores() {
       live = false
       stop()
     }
-  }, [])
+  }, [watching])
 
   useEffect(() => {
     if (userId === undefined) return
@@ -203,6 +207,11 @@ export function useScores() {
     }
   }
 
+  const signIn = (email: string, password: string) => {
+    setWatching(true)
+    return startSession(email, password)
+  }
+
   const signOut = async () => {
     if (sync.current) {
       await flush(sync.current)
@@ -212,5 +221,5 @@ export function useScores() {
     return true
   }
 
-  return { user, scores, courses, status, save, setScore, saveCourse, dropCourse, toCopy, copyToAccount, signOut, retry: () => setAttempt((n) => n + 1) }
+  return { user, scores, courses, status, save, setScore, saveCourse, dropCourse, toCopy, copyToAccount, signIn, signOut, retry: () => setAttempt((n) => n + 1) }
 }

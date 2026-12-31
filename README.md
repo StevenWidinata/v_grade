@@ -45,4 +45,4 @@ Scores never go in this repo. `private/` is git-ignored, and `private/scores.jso
 2. Login and saving to a database (done)
 3. Friend mode, nothing saved (done)
 4. More semesters, custom courses, "what do I need on the final" (done)
-5. Launch
+5. Launch (done)
