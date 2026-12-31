@@ -4,6 +4,8 @@ Live at https://vgrade-one.vercel.app
 
 A grade calculator for college. Type in each assignment, mid and final score, and it works out the grade per course, the IPS per semester and the IPK overall. Each press on a toothpaste tube squirts out one course as a pill you can drag, throw and click.
 
+Colours carry meaning. Each semester has a flavour (lemon, aqua, mint, with bubblegum for all of them) that floods the page when you pick it, and each course keeps its subject's colour from its pill to its row of scores. The bar in a row has one piece per score, as wide as its weight. At the bottom, a slider shows which grade a total earns.
+
 ## Run it
 
 ```

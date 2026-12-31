@@ -12,6 +12,8 @@ type Props = {
   totalScu: number
   onReset: () => void
   onOpen: (code: string) => void
+  /** Painted behind everything in the hero. */
+  background: ReactNode
   children: ReactNode
 }
 
@@ -25,10 +27,11 @@ const shade = (s: number) => {
   return `M62 128C68 146 80 152 98 156C180 ${160 - p} 300 ${170 - p} 442 182V160C300 ${150 - p} 180 ${142 - p} 98 138C82 136 70 134 62 128Z`
 }
 
-export function TubeHero({ courses, shown, scores, totalScu, onReset, onOpen, children }: Props) {
+export function TubeHero({ courses, shown, scores, totalScu, onReset, onOpen, background, children }: Props) {
   const stage = useRef<HTMLElement>(null)
   const copy = useRef<HTMLDivElement>(null)
   const tube = useRef<HTMLButtonElement>(null)
+  const drops = useRef<HTMLDivElement>(null)
   const svg = useRef<SVGSVGElement>(null)
   const pills = useRef(new Map<string, HTMLElement>())
   const scene = useRef<TubeScene | null>(null)
@@ -40,10 +43,28 @@ export function TubeHero({ courses, shown, scores, totalScu, onReset, onOpen, ch
 
   const drawTube = useCallback((s: number) => {
     const q = (sel: string) => svg.current?.querySelector(sel)
-    q('.tube-body')?.setAttribute('d', body(s))
+    svg.current?.querySelectorAll('.tube-body').forEach((el) => el.setAttribute('d', body(s)))
     q('.tube-shine')?.setAttribute('d', shine(s))
     q('.tube-shade')?.setAttribute('d', shade(s))
-    q('.tube-label')?.setAttribute('transform', `translate(262 100) scale(${1 + s * 0.05} ${1 - s * 0.5})`)
+    q('.tube-label')?.setAttribute('transform', `translate(230 100) scale(${1 + s * 0.05} ${1 - s * 0.5})`)
+  }, [])
+
+  /** A few drops of the course's colour fly out with its pill. */
+  const splash = useCallback((code: string, x: number, y: number) => {
+    for (let i = 0; i < 9; i++) {
+      const drop = document.createElement('span')
+      const size = 7 + Math.random() * 15
+      drop.style.cssText = `width:${size}px;height:${size}px;background-color:${subjectOf(code).fill}`
+      drops.current?.append(drop)
+      const vx = -90 - Math.random() * 330
+      const vy = 120 - Math.random() * 420
+      // Sampled along a falling arc, t in seconds.
+      const path = [0, 0.12, 0.24, 0.36, 0.48, 0.6].map((t) => {
+        const at = `translate(${x + vx * t - size / 2}px, ${y + vy * t + 700 * t * t - size / 2}px)`
+        return { transform: `${at} scale(${1 - t})`, opacity: t < 0.6 ? 1 : 0 }
+      })
+      drop.animate(path, { duration: 600 }).onfinish = () => drop.remove()
+    }
   }, [])
 
   useEffect(() => {
@@ -52,7 +73,7 @@ export function TubeHero({ courses, shown, scores, totalScu, onReset, onOpen, ch
     document.fonts.ready.then(() => {
       if (stop || !stage.current || !tube.current || !copy.current) return
       const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-      const s = new TubeScene({ stage: stage.current, tube: tube.current, copy: copy.current, pills: pills.current, drawTube }, reduced)
+      const s = new TubeScene({ stage: stage.current, tube: tube.current, copy: copy.current, pills: pills.current, drawTube, splash }, reduced)
       scene.current = s
       tube.current.dataset.ready = ''
       s.load(shownRef.current)
@@ -82,7 +103,7 @@ export function TubeHero({ courses, shown, scores, totalScu, onReset, onOpen, ch
       stop = true
       cleanup()
     }
-  }, [drawTube])
+  }, [drawTube, splash])
 
   useEffect(() => {
     setLeft(shown.length)
@@ -102,6 +123,7 @@ export function TubeHero({ courses, shown, scores, totalScu, onReset, onOpen, ch
 
   return (
     <section className="hero" ref={stage} aria-label="Overview">
+      {background}
       <div className="hero-copy" ref={copy}>
         {children}
         <div className="tube-stock">
@@ -118,9 +140,15 @@ export function TubeHero({ courses, shown, scores, totalScu, onReset, onOpen, ch
               Reset
             </button>
           )}
+          {left < shown.length && (
+            <button type="button" className="quiet shake" onClick={() => scene.current?.shake()}>
+              Shake
+            </button>
+          )}
         </div>
       </div>
 
+      <div className="drops" ref={drops} aria-hidden="true" />
       <div className="pile">
         {courses.map((c) => {
           const subject = subjectOf(c.code)
@@ -184,9 +212,24 @@ export function TubeHero({ courses, shown, scores, totalScu, onReset, onOpen, ch
         <svg ref={svg} viewBox="0 0 480 200" aria-hidden="true">
           <defs>
             <linearGradient id="paste" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#17a572" />
-              <stop offset=".45" stopColor="#0b8a5b" />
-              <stop offset="1" stopColor="#087049" />
+              <stop offset="0" stopColor="#5a72ff" />
+              <stop offset=".45" stopColor="#2f45ea" />
+              <stop offset="1" stopColor="#2132c0" />
+            </linearGradient>
+            <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity=".3" />
+              <stop offset=".4" stopColor="#fff" stopOpacity="0" />
+              <stop offset="1" stopColor="#101a6e" stopOpacity=".3" />
+            </linearGradient>
+            {/* The three semesters, printed as stripes at the full end. */}
+            <linearGradient id="stripes" gradientUnits="userSpaceOnUse" x1="378" y1="110" x2="438" y2="90">
+              <stop offset="0" stopColor="#ffd12e" stopOpacity="0" />
+              <stop offset=".02" stopColor="#ffd12e" />
+              <stop offset=".333" stopColor="#ffd12e" />
+              <stop offset=".35" stopColor="#54d9ee" />
+              <stop offset=".666" stopColor="#54d9ee" />
+              <stop offset=".685" stopColor="#5fe0a0" />
+              <stop offset="1" stopColor="#5fe0a0" />
             </linearGradient>
             <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="#ff8a70" />
@@ -199,11 +242,13 @@ export function TubeHero({ courses, shown, scores, totalScu, onReset, onOpen, ch
           <rect x="38" y="66" width="28" height="68" rx="6" fill="url(#cap)" />
           <path d="M46 72V128M54 72V128" stroke="#b93a20" strokeOpacity=".45" strokeWidth="2" />
           <path className="tube-body" d={body(0)} fill="url(#paste)" />
-          <path className="tube-shade" d={shade(0)} fill="#05482f" fillOpacity=".35" />
+          <path className="tube-body" d={body(0)} fill="url(#stripes)" />
+          <path className="tube-body" d={body(0)} fill="url(#sheen)" />
+          <path className="tube-shade" d={shade(0)} fill="#101a6e" fillOpacity=".35" />
           <path className="tube-shine" d={shine(0)} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="9" strokeLinecap="round" />
-          <path d="M438 14H466Q472 14 472 20V180Q472 186 466 186H438Z" fill="#087049" />
-          <path d="M446 18V182M454 18V182M462 18V182" stroke="#05482f" strokeOpacity=".6" strokeWidth="2" />
-          <g className="tube-label" transform="translate(262 100)">
+          <path d="M438 14H466Q472 14 472 20V180Q472 186 466 186H438Z" fill="#2132c0" />
+          <path d="M446 18V182M454 18V182M462 18V182" stroke="#101a6e" strokeOpacity=".6" strokeWidth="2" />
+          <g className="tube-label" transform="translate(230 100)">
             <text className="tube-name" textAnchor="middle" y="20">vgrade</text>
             <text className="tube-net" textAnchor="middle" y="46">Net {totalScu} SCU</text>
           </g>

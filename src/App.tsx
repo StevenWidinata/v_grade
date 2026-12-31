@@ -1,9 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Account } from './components/Account'
 import { CourseRow } from './components/CourseRow'
+import { Flood, PasteEdge } from './components/Flood'
+import { GradeScale } from './components/GradeScale'
 import { TubeHero } from './components/TubeHero'
 import curriculum from './data/curriculum.json'
-import { allCourses, average, formatGpa, GRADE_SCALE } from './lib/grades'
+import { flavourOf, MIXED } from './lib/flavours'
+import { allCourses, average, formatGpa } from './lib/grades'
 import { useScores } from './lib/store'
 import type { Semester } from './lib/types'
 
@@ -12,6 +15,7 @@ const courses = allCourses(semesters)
 const totalScu = courses.reduce((n, c) => n + c.scu, 0)
 
 type Pick = 'all' | number
+const pickColor = (pick: Pick) => (pick === 'all' ? MIXED : flavourOf(pick))
 const codesFor = (pick: Pick) => (pick === 'all' ? courses : semesters.find((s) => s.number === pick)!.courses).map((c) => c.code)
 
 function semesterFromUrl() {
@@ -25,6 +29,13 @@ export function App() {
   const [pick, setPick] = useState<Pick>('all')
   const [shown, setShown] = useState(() => codesFor('all'))
   const [current, setCurrent] = useState(semesterFromUrl)
+  const pickButton = useRef<HTMLElement>(null)
+  const semesterButton = useRef<HTMLElement>(null)
+
+  // The phone's status bar takes the colour at the top of the page.
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pickColor(pick))
+  }, [pick])
 
   const semester = semesters.find((s) => s.number === current)!
   const ipk = useMemo(() => average(courses, scores, 'final'), [scores])
@@ -48,6 +59,7 @@ export function App() {
   }
 
   const open = (code: string) => {
+    semesterButton.current = null
     goTo(semesters.find((s) => s.courses.some((c) => c.code === code))!.number)
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
@@ -55,6 +67,7 @@ export function App() {
         const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
         row?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
         row?.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true })
+        if (!calm) row?.animate({ transform: ['scale(1)', 'scale(1.025)', 'scale(1)'] }, { duration: 350, delay: 350, easing: 'ease-in-out' })
       }),
     )
   }
@@ -68,7 +81,7 @@ export function App() {
       </header>
 
       <main>
-        <TubeHero courses={courses} shown={shown} scores={scores} totalScu={totalScu} onReset={() => fill(pick)} onOpen={open}>
+        <TubeHero courses={courses} shown={shown} scores={scores} totalScu={totalScu} onReset={() => fill(pick)} onOpen={open} background={<Flood color={pickColor(pick)} from={pickButton} />}>
           <h1>{status === 'loading' ? 'Loading your scores…' : ipk.value === null ? 'Every score in, one IPK out' : `Your IPK is ${formatGpa(ipk.value)}`}</h1>
           <p className="lede">
             {ipk.value === null
@@ -78,7 +91,16 @@ export function App() {
           </p>
           <div className="segments" role="group" aria-label="Courses in the tube">
             {(['all', ...semesters.map((s) => s.number)] as Pick[]).map((p) => (
-              <button key={p} type="button" aria-pressed={pick === p} onClick={() => fill(p)}>
+              <button
+                key={p}
+                type="button"
+                aria-pressed={pick === p}
+                style={{ backgroundColor: pickColor(p) }}
+                onClick={(e) => {
+                  pickButton.current = e.currentTarget
+                  fill(p)
+                }}
+              >
                 {p === 'all' ? 'All' : `Semester ${p}`}
               </button>
             ))}
@@ -86,11 +108,23 @@ export function App() {
         </TubeHero>
 
         <section className="sheet" id="scores" aria-labelledby="sheet-title">
+          <Flood color={flavourOf(current)} from={semesterButton} />
+          <PasteEdge color={flavourOf(current)} />
           <div className="sheet-head">
             <h2 id="sheet-title">Semester {current}</h2>
             <div className="segments" role="group" aria-label="Semester to edit">
               {semesters.map((s) => (
-                <button key={s.number} type="button" aria-pressed={current === s.number} aria-label={`Semester ${s.number}`} onClick={() => goTo(s.number)}>
+                <button
+                  key={s.number}
+                  type="button"
+                  aria-pressed={current === s.number}
+                  aria-label={`Semester ${s.number}`}
+                  style={{ backgroundColor: flavourOf(s.number) }}
+                  onClick={(e) => {
+                    semesterButton.current = e.currentTarget
+                    goTo(s.number)
+                  }}
+                >
                   {s.number}
                 </button>
               ))}
@@ -123,7 +157,7 @@ export function App() {
             </div>
           )}
           {!complete && ipsSoFar.value !== null && (
-            <p className="note">Letters in grey are estimates from the scores you have. A course counts toward your IPK once every score is in.</p>
+            <p className="note">A letter in an outlined circle is an estimate from the scores you have. A course counts toward your IPK once every score is in.</p>
           )}
           <ul className="courses">
             {semester.courses.map((c) => (
@@ -132,20 +166,7 @@ export function App() {
           </ul>
         </section>
 
-        <section className="scale" aria-labelledby="scale-title">
-          <h2 id="scale-title">How a score becomes a grade</h2>
-          <p>Each score is multiplied by its weight and added up. The total is rounded up to a whole number, then matched to this table.</p>
-          <table>
-            <thead>
-              <tr><th scope="col">Grade</th><th scope="col">From</th><th scope="col">Points</th></tr>
-            </thead>
-            <tbody>
-              {GRADE_SCALE.map((g) => (
-                <tr key={g.letter}><th scope="row">{g.letter}</th><td>{g.min}</td><td>{formatGpa(g.point)}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+        <GradeScale />
       </main>
     </>
   )

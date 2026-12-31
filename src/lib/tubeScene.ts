@@ -20,6 +20,8 @@ export type SceneParts = {
   pills: Map<string, HTMLElement>
   /** Redraws the tube for a squeeze amount from 0 (full) to 1 (pinched). */
   drawTube: (squeeze: number) => void
+  /** Called when a pill leaves the nozzle on screen. */
+  splash: (id: string, x: number, y: number) => void
 }
 
 /**
@@ -44,6 +46,8 @@ export class TubeScene {
   private squeeze = 0
   private squeezeSpeed = 0
   private held = false
+  /** True while the physics runs without being shown. */
+  private hidden = false
   private nozzle = { x: 0, y: 0 }
   private width = 0
   private grab: Matter.Constraint | null = null
@@ -63,7 +67,7 @@ export class TubeScene {
     const rise = size * Math.sin(TILT)
     this.nozzle = {
       x: W - size * Math.cos(TILT) * (narrow ? 0.94 : 0.98),
-      y: narrow ? c.y + c.h + rise + size * 0.08 : Math.max(88 + size * 0.17 + rise, H * 0.4),
+      y: narrow ? c.y + c.h + rise + size * 0.2 : Math.max(88 + size * 0.17 + rise, H * 0.4),
     }
     tube.style.width = `${size}px`
     tube.style.transform = `translate(${this.nozzle.x}px, ${this.nozzle.y}px) translateY(-50%) rotate(${-TILT}rad)`
@@ -72,7 +76,7 @@ export class TubeScene {
     const fixed = { isStatic: true, friction: 0.6, collisionFilter: { category: SOLID, mask: PILL } }
     const T = 400
     this.walls = [
-      Bodies.rectangle(W / 2, H + T / 2 - 12, W + T * 2, T, fixed),
+      Bodies.rectangle(W / 2, H + T / 2 - 30, W + T * 2, T, fixed),
       Bodies.rectangle(-T / 2 + 8, H / 2 - 500, T, H + 2000, fixed),
       Bodies.rectangle(W + T / 2 - 8, H / 2 - 500, T, H + 2000, fixed),
       Bodies.rectangle(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h, { ...fixed, friction: 0 }),
@@ -121,16 +125,28 @@ export class TubeScene {
 
   /** Runs the physics to rest without showing it. */
   private finish() {
+    this.hidden = true
     for (let i = 0; i < 900; i++) {
       this.step()
       if (!this.queue.length && this.resting()) break
     }
+    this.hidden = false
     this.squeeze = this.squeezeSpeed = 0
     this.draw()
   }
 
   press(down: boolean) {
     this.held = down && !this.reduced
+    this.wake()
+  }
+
+  /** Tosses every pill that is out up into the air. */
+  shake() {
+    for (const p of this.live.values()) {
+      Sleeping.set(p.body, false)
+      Body.setVelocity(p.body, { x: (Math.random() - 0.5) * 14, y: -8 - Math.random() * 10 })
+      Body.setAngularVelocity(p.body, (Math.random() - 0.5) * 0.24)
+    }
     this.wake()
   }
 
@@ -210,6 +226,7 @@ export class TubeScene {
     Composite.add(this.engine.world, body)
     this.live.set(id, { id, el, w, h, body, age: 0 })
     this.squeezeSpeed += 0.075
+    if (!this.hidden) this.parts.splash(id, this.nozzle.x, this.nozzle.y)
   }
 
   private step() {
