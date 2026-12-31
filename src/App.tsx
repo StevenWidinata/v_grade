@@ -1,38 +1,52 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Account } from './components/Account'
+import { CourseForm } from './components/CourseForm'
 import { CourseRow } from './components/CourseRow'
 import { Flood, PasteEdge } from './components/Flood'
 import { GradeScale } from './components/GradeScale'
 import { TubeHero } from './components/TubeHero'
 import curriculum from './data/curriculum.json'
+import { LAST_SEMESTER, mergeSemesters } from './lib/courses'
 import { flavourOf, MIXED } from './lib/flavours'
 import { useFriend } from './lib/friend'
-import { allCourses, average, formatGpa } from './lib/grades'
+import { allCourses, average, formatGpa, type Letter } from './lib/grades'
 import { useScores } from './lib/store'
-import type { Semester } from './lib/types'
+import type { CustomCourse, Scores, Semester } from './lib/types'
 
-const semesters = curriculum as Semester[]
-const courses = allCourses(semesters)
-const totalScu = courses.reduce((n, c) => n + c.scu, 0)
+const builtIn = curriculum as Semester[]
 
 type Pick = 'all' | number
 const pickColor = (pick: Pick) => (pick === 'all' ? MIXED : flavourOf(pick))
-const codesFor = (pick: Pick) => (pick === 'all' ? courses : semesters.find((s) => s.number === pick)!.courses).map((c) => c.code)
 
+/** ?semester=5 opens semester 5, even when nothing is in it yet. */
 function semesterFromUrl() {
   const n = Number(new URLSearchParams(location.search).get('semester'))
-  return semesters.some((s) => s.number === n) ? n : semesters[semesters.length - 1].number
+  return Number.isInteger(n) && n >= 1 && n <= LAST_SEMESTER ? n : null
 }
+
+const countOf = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function App() {
   const store = useScores()
-  const friend = useFriend()
+  const friend = useFriend(store.courses)
   const { toCopy } = store
-  const { scores, setScore } = friend.on ? friend : store
+  const { scores, setScore, courses: added, saveCourse, dropCourse } = friend.on ? friend : store
   const status = friend.on ? 'ready' : store.status
   const [pick, setPick] = useState<Pick>('all')
+  /** The semester to edit. Null means the latest one. */
+  const [opened, setOpened] = useState(semesterFromUrl)
+  /** The highest semester someone added this visit, which shows even while it is empty. */
+  const [reach, setReach] = useState(opened ?? 0)
+  const [form, setForm] = useState<{ course: CustomCourse | null } | null>(null)
+  const [deleted, setDeleted] = useState<{ course: CustomCourse; scores: Scores } | null>(null)
+  const [aims, setAims] = useState<Record<string, Letter | null>>({})
+  const semesters = useMemo(() => mergeSemesters(builtIn, added, reach), [added, reach])
+  const courses = useMemo(() => allCourses(semesters), [semesters])
+  const totalScu = courses.reduce((n, c) => n + c.scu, 0)
+  const current = Math.min(opened ?? semesters.length, semesters.length)
+  const codesFor = (which: Pick) => (which === 'all' ? courses : (semesters[which - 1]?.courses ?? [])).map((c) => c.code)
   const [shown, setShown] = useState(() => codesFor('all'))
-  const [current, setCurrent] = useState(semesterFromUrl)
+  const inPick = codesFor(pick).join()
   const pickButton = useRef<HTMLElement>(null)
   const semesterButton = useRef<HTMLElement>(null)
 
@@ -41,28 +55,39 @@ export function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pickColor(pick))
   }, [pick])
 
-  const semester = semesters.find((s) => s.number === current)!
-  const ipk = useMemo(() => average(courses, scores, 'final'), [scores])
-  const ipkSoFar = useMemo(() => average(courses, scores, 'estimate'), [scores])
+  // Refills the tube when a course joins or leaves the picked semester.
+  const filled = useRef(inPick)
+  useEffect(() => {
+    if (filled.current === inPick) return
+    filled.current = inPick
+    setShown(inPick ? inPick.split(',') : [])
+  }, [inPick])
+
+  const semester = semesters[current - 1]
+  const ipk = useMemo(() => average(courses, scores, 'final'), [courses, scores])
+  const ipkSoFar = useMemo(() => average(courses, scores, 'estimate'), [courses, scores])
   const ips = average(semester.courses, scores, 'final')
   const ipsSoFar = average(semester.courses, scores, 'estimate')
   const semesterScu = semester.courses.reduce((n, c) => n + c.scu, 0)
-  const complete = ips.courses === semester.courses.length
+  const empty = semester.courses.length === 0
+  const complete = !empty && ips.courses === semester.courses.length
   const pending = ipkSoFar.courses > ipk.courses
 
   const fill = (next: Pick) => {
     setPick(next)
+    filled.current = codesFor(next).join()
     setShown(codesFor(next))
   }
 
   const switchTo = (toFriend: boolean) => {
     if (friend.on === toFriend) return
     friend.turn(toFriend)
+    setDeleted(null)
     fill(pick)
   }
 
   const goTo = (n: number) => {
-    setCurrent(n)
+    setOpened(n)
     const url = new URL(location.href)
     url.searchParams.set('semester', String(n))
     history.replaceState(null, '', url)
@@ -71,6 +96,10 @@ export function App() {
   const open = (code: string) => {
     semesterButton.current = null
     goTo(semesters.find((s) => s.courses.some((c) => c.code === code))!.number)
+    showRow(code)
+  }
+
+  const showRow = (code: string) =>
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const row = document.getElementById(code)
@@ -80,7 +109,38 @@ export function App() {
         if (!calm) row?.animate({ transform: ['scale(1)', 'scale(1.025)', 'scale(1)'] }, { duration: 350, delay: 350, easing: 'ease-in-out' })
       }),
     )
+
+  const addSemester = () => {
+    const n = semesters.length + 1
+    setReach(n)
+    goTo(n)
   }
+
+  const save = (course: CustomCourse) => {
+    const before = form?.course
+    saveCourse(course)
+    // A removed score takes its value with it.
+    for (const c of before?.components ?? []) if (!course.components.some((x) => x.id === c.id) && scores[c.id] !== undefined) setScore(c.id, null)
+    setDeleted(null)
+    if (!before) showRow(course.code)
+  }
+
+  const remove = (course: CustomCourse) => {
+    const theirs = course.components.filter((c) => scores[c.id] !== undefined)
+    setDeleted({ course, scores: Object.fromEntries(theirs.map((c) => [c.id, scores[c.id]])) })
+    setReach((n) => Math.max(n, course.semester))
+    for (const c of theirs) setScore(c.id, null)
+    dropCourse(course.code)
+  }
+
+  const undoRemove = () => {
+    if (!deleted) return
+    saveCourse(deleted.course)
+    for (const [id, v] of Object.entries(deleted.scores)) setScore(id, v)
+    setDeleted(null)
+  }
+
+  const aimKey = (code: string) => (friend.on ? 'friend ' : '') + code
 
   return (
     <>
@@ -111,7 +171,7 @@ export function App() {
               : `${ipk.courses} of ${courses.length} courses graded, ${ipk.scu} of ${totalScu} SCU.`}
             {ipk.value !== null && pending && ` Counting the scores you have so far in the rest, it heads to ${formatGpa(ipkSoFar.value)}.`}
           </p>
-          <div className="segments" role="group" aria-label="Courses in the tube">
+          <div className="segments" role="group" aria-label="Courses in the tube" data-many={semesters.length > 3 ? '' : undefined}>
             {(['all', ...semesters.map((s) => s.number)] as Pick[]).map((p) => (
               <button
                 key={p}
@@ -123,7 +183,7 @@ export function App() {
                   fill(p)
                 }}
               >
-                {p === 'all' ? 'All' : `Semester ${p}`}
+                {p === 'all' ? 'All' : <><span className="word">Semester </span>{p}</>}
               </button>
             ))}
           </div>
@@ -150,6 +210,11 @@ export function App() {
                   {s.number}
                 </button>
               ))}
+              {semesters.length < LAST_SEMESTER && (
+                <button type="button" className="plus" aria-label={`Add semester ${semesters.length + 1}`} disabled={status !== 'ready'} onClick={addSemester}>
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2V14M2 8H14" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>
+                </button>
+              )}
             </div>
             <dl className="figures">
               <div>
@@ -184,8 +249,14 @@ export function App() {
           )}
           {!friend.on && toCopy && (
             <div className="notice">
-              <p>Your account is empty, and this browser has {Object.keys(toCopy).length} scores.</p>
+              <p>Your account is empty, and this browser has {[countOf(Object.keys(toCopy.scores).length, 'score'), countOf(toCopy.courses.length, 'added course')].filter((t) => !t.startsWith('0 ')).join(' and ')}.</p>
               <button type="button" className="solid" onClick={store.copyToAccount}>Copy them to my account</button>
+            </div>
+          )}
+          {deleted && (
+            <div className="notice" role="status">
+              <p>{deleted.course.name} was deleted.</p>
+              <button type="button" className="solid" onClick={undoRemove}>Undo</button>
             </div>
           )}
           {!complete && ipsSoFar.value !== null && (
@@ -193,13 +264,29 @@ export function App() {
           )}
           <ul className="courses" key={friend.on ? 'friend' : 'mine'}>
             {semester.courses.map((c) => (
-              <CourseRow key={c.code} course={c} scores={scores} onScore={setScore} disabled={status !== 'ready'} />
+              <CourseRow
+                key={c.code}
+                course={c}
+                scores={scores}
+                onScore={setScore}
+                disabled={status !== 'ready'}
+                target={aims[aimKey(c.code)] ?? null}
+                onTarget={(letter) => setAims((all) => ({ ...all, [aimKey(c.code)]: letter }))}
+                onEdit={(course) => setForm({ course })}
+              />
             ))}
           </ul>
+          <div className="add-course">
+            {empty && <p>Nothing in semester {current} yet. Add each course with its SCU and the weight of every score.</p>}
+            <button type="button" className={empty ? 'solid' : 'quiet'} disabled={status !== 'ready'} onClick={() => setForm({ course: null })}>
+              Add a course
+            </button>
+          </div>
         </section>
 
         <GradeScale />
       </main>
+      {form && <CourseForm semester={current} course={form.course} onSave={save} onDelete={remove} onClose={() => setForm(null)} />}
     </>
   )
 }

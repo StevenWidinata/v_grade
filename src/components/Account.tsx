@@ -85,7 +85,7 @@ export function Account({ user, save, status, signOut, friend }: Props) {
       >
         <form onSubmit={submit} noValidate>
           <h2 id="sign-in-title">Sign in to Vgrade</h2>
-          <p>Your scores follow you to every device you sign in on.</p>
+          <p>Your scores and courses follow you to every device you sign in on.</p>
           <label htmlFor="email">Email</label>
           <input id="email" name="email" type="email" autoComplete="username" spellCheck={false} />
           <label htmlFor="password">Password</label>

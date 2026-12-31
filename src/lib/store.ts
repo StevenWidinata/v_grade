@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { accountsEnabled, loadScores, pushScores, signOut as endSession, supabase } from './account'
+import { accountsEnabled, loadCourses, loadScores, pushCourses, pushScores, signOut as endSession, supabase } from './account'
+import { sanitizeCourses, withCourse } from './courses'
 import { sanitize } from './sanitize'
 import { createSync, type SyncState } from './sync'
-import type { Scores } from './types'
+import type { CustomCourse, Scores } from './types'
 
 const KEY = 'vgrade.scores.v1'
+const COURSES_KEY = 'vgrade.courses.v1'
 
 function readLocal(): Scores | null {
   try {
@@ -15,9 +17,17 @@ function readLocal(): Scores | null {
   }
 }
 
-function writeLocal(scores: Scores) {
+function readLocalCourses(): CustomCourse[] {
   try {
-    localStorage.setItem(KEY, JSON.stringify(scores))
+    return sanitizeCourses(JSON.parse(localStorage.getItem(COURSES_KEY) ?? '[]'))
+  } catch {
+    return []
+  }
+}
+
+function writeLocal(key: string, value: unknown) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
     return true
   } catch {
     return false
@@ -38,19 +48,26 @@ async function loadLocal(): Promise<Scores> {
 export type User = { id: string; email: string }
 export type Status = 'loading' | 'ready' | 'load-failed'
 
+type Queues = { scores: ReturnType<typeof createSync<number>>; courses: ReturnType<typeof createSync<CustomCourse>> }
+const SAVED = { scores: 'saved', courses: 'saved' } as const
+const hasUnsaved = (q: Queues) => q.scores.hasUnsaved() || q.courses.hasUnsaved()
+const flush = (q: Queues) => Promise.all([q.scores.flush(), q.courses.flush()])
+
 /**
- * Scores plus where they live. Signed out, they stay in this browser.
+ * Scores and added courses, plus where they live. Signed out, they stay in this browser.
  * Signed in, the account is the source of truth and every edit is sent to it.
  */
 export function useScores() {
   const [user, setUser] = useState<User | null | undefined>(accountsEnabled ? undefined : null)
   const [scores, setScores] = useState<Scores>({})
+  const [courses, setCourses] = useState<CustomCourse[]>([])
   const [status, setStatus] = useState<Status>('loading')
-  const [save, setSave] = useState<SyncState>('saved')
-  /** Scores found in this browser that an empty account could take over. */
-  const [toCopy, setToCopy] = useState<Scores | null>(null)
+  const [saves, setSaves] = useState<{ scores: SyncState; courses: SyncState }>(SAVED)
+  const save = saves.scores === 'failed' || saves.courses === 'failed' ? 'failed' : saves.scores === 'saving' || saves.courses === 'saving' ? 'saving' : 'saved'
+  /** What this browser holds that an empty account could take over. */
+  const [toCopy, setToCopy] = useState<{ scores: Scores; courses: CustomCourse[] } | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const sync = useRef<ReturnType<typeof createSync> | null>(null)
+  const sync = useRef<Queues | null>(null)
   const userId = user === undefined ? undefined : (user?.id ?? null)
 
   useEffect(() => {
@@ -78,12 +95,13 @@ export function useScores() {
     let live = true
     setStatus('loading')
     setToCopy(null)
-    setSave('saved')
+    setSaves(SAVED)
 
     if (userId === null) {
       loadLocal().then((s) => {
         if (!live) return
         setScores(s)
+        setCourses(readLocalCourses())
         setStatus('ready')
       })
       return () => {
@@ -92,38 +110,48 @@ export function useScores() {
     }
 
     setScores({})
-    const queue = createSync({ push: (c) => pushScores(userId, c), onState: (s) => live && setSave(s) })
-    sync.current = queue
-    loadScores(userId)
-      .then(async (remote) => {
-        const local = Object.keys(remote).length ? {} : await loadLocal()
+    setCourses([])
+    const queues: Queues = {
+      scores: createSync({ push: (c) => pushScores(userId, c), onState: (s) => live && setSaves((all) => ({ ...all, scores: s })) }),
+      courses: createSync<CustomCourse>({ push: (c) => pushCourses(userId, c), onState: (s) => live && setSaves((all) => ({ ...all, courses: s })) }),
+    }
+    sync.current = queues
+    const load = () => Promise.all([loadScores(userId), loadCourses(userId)])
+    load()
+      .then(async ([remote, remoteCourses]) => {
+        const empty = !Object.keys(remote).length && !remoteCourses.length
+        const local = empty ? { scores: await loadLocal(), courses: readLocalCourses() } : null
         if (!live) return
         setScores(remote)
-        setToCopy(Object.keys(local).length ? local : null)
+        setCourses(remoteCourses)
+        setToCopy(local && (Object.keys(local.scores).length || local.courses.length) ? local : null)
         setStatus('ready')
       })
       .catch(() => live && setStatus('load-failed'))
 
     // Picks up edits made on another device, unless this one still has unsaved edits.
     const refresh = async () => {
-      if (document.visibilityState !== 'visible' || queue.hasUnsaved()) return
+      if (document.visibilityState !== 'visible' || hasUnsaved(queues)) return
       try {
-        const remote = await loadScores(userId)
-        if (live && !queue.hasUnsaved()) setScores(remote)
+        const [remote, remoteCourses] = await load()
+        if (!live || hasUnsaved(queues)) return
+        setScores(remote)
+        setCourses(remoteCourses)
       } catch {
         // Keeps what is on screen. The next edit reports a connection problem.
       }
     }
-    const online = () => void queue.flush()
+    const online = () => void flush(queues)
     const warn = (e: BeforeUnloadEvent) => {
-      if (queue.hasUnsaved()) e.preventDefault()
+      if (hasUnsaved(queues)) e.preventDefault()
     }
     document.addEventListener('visibilitychange', refresh)
     window.addEventListener('online', online)
     window.addEventListener('beforeunload', warn)
     return () => {
       live = false
-      queue.stop()
+      queues.scores.stop()
+      queues.courses.stop()
       sync.current = null
       document.removeEventListener('visibilitychange', refresh)
       window.removeEventListener('online', online)
@@ -137,31 +165,52 @@ export function useScores() {
         const next = { ...prev }
         if (value === null) delete next[id]
         else next[id] = value
-        if (userId === null) setSave(writeLocal(next) ? 'saved' : 'failed')
+        if (userId === null) setSaves((all) => ({ ...all, scores: writeLocal(KEY, next) ? 'saved' : 'failed' }))
         return next
       })
-      sync.current?.set(id, value)
+      sync.current?.scores.set(id, value)
     },
     [userId],
   )
 
+  const changeCourses = (change: (prev: CustomCourse[]) => CustomCourse[]) =>
+    setCourses((prev) => {
+      const next = change(prev)
+      if (userId === null) setSaves((all) => ({ ...all, courses: writeLocal(COURSES_KEY, next) ? 'saved' : 'failed' }))
+      return next
+    })
+  const saveCourse = (course: CustomCourse) => {
+    changeCourses((prev) => withCourse(prev, course))
+    sync.current?.courses.set(course.code, course)
+  }
+  const dropCourse = (code: string) => {
+    changeCourses((prev) => prev.filter((c) => c.code !== code))
+    sync.current?.courses.set(code, null)
+  }
+
   const copyToAccount = async () => {
     if (!toCopy || !sync.current) return
     // Anything already typed into the account wins over the browser copy.
-    const add = Object.entries(toCopy).filter(([id]) => scores[id] === undefined)
-    setScores((prev) => ({ ...toCopy, ...prev }))
-    for (const [id, v] of add) sync.current.set(id, v)
+    const add = Object.entries(toCopy.scores).filter(([id]) => scores[id] === undefined)
+    setScores((prev) => ({ ...toCopy.scores, ...prev }))
+    for (const [id, v] of add) sync.current.scores.set(id, v)
+    toCopy.courses.forEach(saveCourse)
     setToCopy(null)
-    await sync.current.flush()
-    if (!sync.current?.hasUnsaved()) writeLocal({})
+    await flush(sync.current)
+    if (sync.current && !hasUnsaved(sync.current)) {
+      writeLocal(KEY, {})
+      writeLocal(COURSES_KEY, [])
+    }
   }
 
   const signOut = async () => {
-    await sync.current?.flush()
-    if (sync.current?.hasUnsaved()) return false
+    if (sync.current) {
+      await flush(sync.current)
+      if (hasUnsaved(sync.current)) return false
+    }
     await endSession()
     return true
   }
 
-  return { user, scores, status, save, setScore, toCopy, copyToAccount, signOut, retry: () => setAttempt((n) => n + 1) }
+  return { user, scores, courses, status, save, setScore, saveCourse, dropCourse, toCopy, copyToAccount, signOut, retry: () => setAttempt((n) => n + 1) }
 }

@@ -1,3 +1,6 @@
+import { isCustom } from './courses'
+import type { Course } from './types'
+
 /** One colour per course-code prefix. ink is the text colour that passes 4.5:1 on it. */
 const SUBJECTS: Record<string, { name: string; fill: string; ink: string }> = {
   COMP: { name: 'Computer science', fill: '#1d63d8', ink: '#ffffff' },
@@ -11,4 +14,9 @@ const SUBJECTS: Record<string, { name: string; fill: string; ink: string }> = {
 }
 const OTHER = { name: 'Other', fill: '#4b5b54', ink: '#ffffff' }
 
-export const subjectOf = (code: string) => SUBJECTS[code.slice(0, 4)] ?? OTHER
+export const SUBJECT_CHOICES = [...Object.entries(SUBJECTS).map(([code, s]) => ({ code, ...s })), { code: null, ...OTHER }]
+
+export function subjectOf(course: Course) {
+  const code = isCustom(course) ? course.subject : course.code.slice(0, 4)
+  return (code && SUBJECTS[code]) || OTHER
+}

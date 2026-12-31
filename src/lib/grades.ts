@@ -56,6 +56,28 @@ export function courseResult(course: Course, scores: Scores): CourseResult {
   return { status: done ? 'every' : 'some', filled, sum, weightDone, rounded, letter, point }
 }
 
+export type Need =
+  /** Each score still missing has to be at least this. */
+  | { kind: 'score'; score: number }
+  /** The target holds even if every missing score is 0. */
+  | { kind: 'safe' }
+  /** Not even 100 everywhere gets there. best is the highest grade still possible. */
+  | { kind: 'out'; best: Letter }
+
+/** The lowest whole score that, on every missing component, still brings the course to this grade. Null when nothing is missing. */
+export function scoreNeeded(course: Course, scores: Scores, target: Letter): Need | null {
+  const { sum, weightDone, status } = courseResult(course, scores)
+  const left = clean(course.components.reduce((n, c) => n + c.weight, 0) - weightDone)
+  if (status === 'every' || left <= 0) return null
+  const totalWith = (score: number) => Math.ceil(clean(sum + (left * score) / 100))
+  const min = GRADE_SCALE.find((g) => g.letter === target)!.min
+  if (totalWith(0) >= min) return { kind: 'safe' }
+  if (totalWith(100) < min) return { kind: 'out', best: gradeFor(totalWith(100)).letter }
+  let score = 1
+  while (totalWith(score) < min) score++
+  return { kind: 'score', score }
+}
+
 export type Average = { value: number | null; scu: number; courses: number }
 
 /**

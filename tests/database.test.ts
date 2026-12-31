@@ -58,3 +58,29 @@ it('rejects impossible scores and ids', async () => {
     await expect(as('authenticated', ME, `insert into scores (component_id, score) values (${v})`)).rejects.toThrow(/check constraint/)
   }
 })
+
+const course = (id: string, more = {}) => {
+  const c = { semester: 4, scu: 3, name: 'Software Engineering', components: '[{"id":"x-1","label":"Final exam","weight":100}]', ...more }
+  return `insert into courses (id, semester, scu, name, components) values ('${id}', ${c.semester}, ${c.scu}, '${c.name}', '${c.components}')`
+}
+
+it('keeps added courses private to their owner', async () => {
+  await as('authenticated', ME, course('uaaaaaaaaaa'))
+  expect((await as('authenticated', ME, 'select name from courses')).rows).toEqual([{ name: 'Software Engineering' }])
+  expect((await as('authenticated', OTHER, 'select * from courses')).rows).toEqual([])
+  expect((await as('authenticated', OTHER, `update courses set name = 'x'`)).affectedRows).toBe(0)
+  expect((await as('authenticated', OTHER, 'delete from courses')).affectedRows).toBe(0)
+  await expect(as('authenticated', ME, `update courses set user_id = '${OTHER}'`)).rejects.toThrow(/row-level security/)
+  await expect(as('anon', '', 'select * from courses')).rejects.toThrow(/permission denied/)
+  await expect(as('anon', '', course('ubbbbbbbbbb'))).rejects.toThrow(/permission denied/)
+  expect((await as('authenticated', ME, 'delete from courses')).affectedRows).toBe(1)
+})
+
+it('rejects malformed courses', async () => {
+  for (const sql of [
+    course('COMP6047001'), course('ucccccccccc', { semester: 15 }), course('ucccccccccc', { scu: 0 }), course('ucccccccccc', { name: '' }),
+    course('ucccccccccc', { components: '{}' }), course('ucccccccccc', { components: '[]' }), course('ucccccccccc', { components: '"text"' }),
+    course('ucccccccccc', { components: JSON.stringify([{ label: 'x'.repeat(5000) }]) }),
+  ])
+    await expect(as('authenticated', ME, sql)).rejects.toThrow(/check constraint/)
+})

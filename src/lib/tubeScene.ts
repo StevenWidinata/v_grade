@@ -140,6 +140,12 @@ export class TubeScene {
     this.wake()
   }
 
+  /** Lets the pile settle again after the walls moved. */
+  stir() {
+    for (const p of this.live.values()) Sleeping.set(p.body, false)
+    this.wake()
+  }
+
   /** Tosses every pill that is out up into the air. */
   shake() {
     for (const p of this.live.values()) {

@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { sanitizeCourses } from './courses'
 import { sanitize } from './sanitize'
 import type { Changes } from './sync'
-import type { Scores } from './types'
+import type { CustomCourse, Scores } from './types'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
@@ -39,6 +40,39 @@ export async function pushScores(userId: string, changes: Changes) {
   }
   if (gone.length) {
     const { error } = await db.delete().eq('user_id', userId).in('component_id', gone)
+    if (error) throw error
+  }
+}
+
+export async function loadCourses(userId: string): Promise<CustomCourse[]> {
+  const { data, error } = await (await supabase())
+    .from('courses')
+    .select('code:id, semester, name, scu, subject, components')
+    .eq('user_id', userId)
+    .order('created_at')
+    .order('id')
+    .limit(500)
+  if (error) throw error
+  return sanitizeCourses(data)
+}
+
+export async function pushCourses(userId: string, changes: Changes<CustomCourse>) {
+  const db = (await supabase()).from('courses')
+  const rows = []
+  const gone = []
+  for (const [id, course] of changes) {
+    if (course === null) gone.push(id)
+    else {
+      const { semester, name, scu, subject, components } = course
+      rows.push({ user_id: userId, id, semester, name, scu, subject, components: components.map((c) => ({ id: c.id, label: c.label, weight: c.weight })) })
+    }
+  }
+  if (rows.length) {
+    const { error } = await db.upsert(rows, { onConflict: 'user_id,id' })
+    if (error) throw error
+  }
+  if (gone.length) {
+    const { error } = await db.delete().eq('user_id', userId).in('id', gone)
     if (error) throw error
   }
 }

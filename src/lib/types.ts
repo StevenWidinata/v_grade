@@ -13,6 +13,9 @@ export type Course = {
   components: Component[]
 }
 
+/** A course someone added on the site. Its subject only sets its colour. */
+export type CustomCourse = Course & { semester: number; subject: string | null }
+
 export type Semester = { number: number; courses: Course[] }
 
 /** Component id to score. A missing id means the score is not out yet. */

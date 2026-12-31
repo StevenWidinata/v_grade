@@ -66,6 +66,37 @@ dialog .quiet:hover { background: #fff3c4; }
 .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 24px; padding: 16px 20px; border-radius: 24px; background: var(--paper); }
 .notice p { flex: 1 1 280px; }
 
+.course-form { width: min(560px, 100% - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; }
+.course-form fieldset { min-width: 0; margin: 4px 0 0; padding: 0; border: 0; }
+.course-form legend { margin-bottom: 8px; padding: 0; font-size: 15px; font-weight: 600; }
+.course-form [aria-invalid='true'] { border-color: var(--error); }
+dialog h2 + .pill-preview { display: flex; align-items: center; gap: 12px; width: fit-content; max-width: 100%; height: 50px; margin: 16px 0 20px; padding: 0 7px 0 18px; border: 3px solid #fff; border-radius: 25px; background-clip: padding-box; font-size: 17px; font-weight: 600; white-space: nowrap; transition: background-color 0.15s var(--ease); }
+.pill-preview span { overflow: hidden; text-overflow: ellipsis; }
+.pill-preview i { flex: none; width: 32px; height: 32px; border: 2px solid currentColor; border-radius: 50%; opacity: 0.7; }
+.name-scu { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 0 12px; }
+.subjects { display: flex; flex-wrap: wrap; gap: 8px; }
+.subjects label { position: relative; margin: 0; }
+.subjects input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.subjects span { display: block; padding: 0 14px; border: 3px solid #fff; border-radius: 20px; background: var(--fill); color: var(--on); font-size: 14px; font-weight: 600; line-height: 34px; transition: border-color 0.15s var(--ease); }
+.subjects input:hover + span { border-color: var(--fill); }
+.subjects input:checked + span { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+.subjects input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 4px; }
+.course-form .parts { margin-top: 24px; }
+.part { display: grid; grid-template-columns: minmax(0, 1fr) 96px 48px; gap: 8px; margin-bottom: 8px; }
+.part input { margin: 0; }
+.percent { position: relative; }
+.percent input { padding-right: 32px; font-variant-numeric: tabular-nums; }
+.percent span { position: absolute; top: 12px; right: 14px; pointer-events: none; }
+.remove { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 24px; background: none; transition: background-color 0.15s var(--ease); }
+.remove:hover { background: #fff3c4; }
+.remove:disabled { opacity: 0.35; cursor: default; }
+.parts-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.parts-foot [data-bad] { color: #a3121f; font-weight: 600; }
+.course-form { padding-bottom: 0; }
+.course-form .form-actions { position: sticky; bottom: 0; z-index: 1; flex-wrap: wrap; margin: 0 -28px; padding: 12px 28px 20px; background: var(--lemon); }
+.course-form :is(input, button) { scroll-margin-bottom: 96px; }
+.delete { margin-left: auto; color: var(--error); }
+
 .hero { position: relative; isolation: isolate; overflow: clip; height: max(680px, min(100svh, 960px)); }
 .hero-copy { position: absolute; z-index: 2; top: clamp(96px, 15svh, 152px); left: var(--edge); width: min(560px, 100% - 48px); }
 h1, h2 { font-family: var(--title); font-weight: 400; text-wrap: balance; }
@@ -78,6 +109,8 @@ h2 { font-size: 40px; line-height: 1.1; }
 
 .segments { display: inline-flex; gap: 4px; padding: 4px; border-radius: 26px; background: var(--paper); }
 .segments button { min-width: 44px; height: 44px; padding: 0 16px; border: 0; border-radius: 22px; font-size: 15px; font-weight: 600; white-space: nowrap; transition: box-shadow 0.15s var(--ease), color 0.15s var(--ease), transform 0.1s var(--ease); }
+.segments { flex-wrap: wrap; }
+.segments .plus { display: grid; place-items: center; padding: 0; background: var(--paper); }
 .segments button:hover { box-shadow: inset 0 0 0 3px var(--ink); }
 .segments button[aria-pressed='true'] { box-shadow: inset 0 0 0 24px var(--ink); color: #fff; }
 
@@ -92,6 +125,7 @@ h2 { font-size: 40px; line-height: 1.1; }
   cursor: grab; user-select: none; -webkit-user-select: none; touch-action: pan-y; will-change: transform;
   transition: border-color 0.15s var(--ease);
 }
+.pill-name { overflow: hidden; max-width: min(320px, 62vw); text-overflow: ellipsis; }
 .pill[data-out] { visibility: visible; }
 .pill:active { cursor: grabbing; }
 .pill:hover { border-color: var(--ink); }
@@ -121,6 +155,9 @@ h2 { font-size: 40px; line-height: 1.1; }
 .note { max-width: 68ch; margin-top: 16px; text-wrap: pretty; }
 .courses { display: grid; gap: 12px; margin-top: 32px; }
 
+.add-course { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 20px; }
+.add-course p { max-width: 52ch; font-size: 18px; text-wrap: pretty; }
+
 /* A course is its pill from the tube, opened up: same colour, same rim, same grade disc. */
 .course {
   display: grid; grid-template-columns: minmax(200px, 260px) 1fr 104px; gap: 24px 40px; padding: 24px 28px;
@@ -128,6 +165,13 @@ h2 { font-size: 40px; line-height: 1.1; }
 }
 .course h3 { font-size: 21px; font-weight: 600; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
 .course-head p { display: flex; flex-wrap: wrap; gap: 0 12px; margin-top: 8px; font-size: 14px; }
+.edit { height: 36px; margin-top: 12px; padding: 0 16px; border: 2px solid var(--on); border-radius: 18px; background: none; font-size: 14px; font-weight: 600; transition: background-color 0.15s var(--ease), color 0.15s var(--ease); }
+.edit:hover { background: var(--on); color: var(--fill); }
+.course :focus-visible { outline-color: var(--on); }
+.aim { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 15px; font-weight: 500; }
+.aim select { height: 40px; padding: 0 12px; border: 2px solid var(--on); border-radius: 20px; background-color: var(--paper); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.aim p { min-width: 0; font-variant-numeric: tabular-nums; }
+.aim strong { margin: 0 1px; font: 400 20px/1 var(--title); }
 .course-scores { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 20px 16px; }
 .score { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
 .score label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; line-height: 1.3; }
@@ -145,6 +189,7 @@ h2 { font-size: 40px; line-height: 1.1; }
 .course-bar { grid-column: 1 / -1; display: flex; gap: 4px; height: 12px; }
 .course-bar i { position: relative; flex: 1 1 0; overflow: hidden; border-radius: 6px; }
 .course-bar i::before { content: ''; position: absolute; inset: 0; background: var(--on); opacity: 0.28; }
+.course-bar b[data-needed] { opacity: 0.45; }
 .course-bar b { position: absolute; inset: 0; background: var(--on); transform-origin: 0 50%; transition: transform 0.3s var(--ease); }
 
 .scale { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); gap: 48px 96px; align-items: center; padding-bottom: 112px; background: var(--cobalt); color: #fff; }
@@ -188,6 +233,8 @@ h2 { font-size: 40px; line-height: 1.1; }
   .hero-copy { top: 148px; }
   .lede { margin-top: 12px; font-size: 16px; }
   .hero-copy .segments { display: flex; margin-top: 20px; }
+  .hero-copy .segments[data-many] .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .aim { grid-column: 1 / -1; }
   .hero-copy .segments button { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: 14px; }
   .pill { height: 40px; padding: 0 5px 0 13px; gap: 8px; font-size: 14px; }
   .pill-grade { width: 26px; height: 26px; font-size: 13px; }
@@ -201,9 +248,18 @@ h2 { font-size: 40px; line-height: 1.1; }
   .scale-result strong { min-width: 116px; font-size: 88px; }
 }
 @media (max-width: 379px) {
-  .hero-copy .segments { flex-wrap: wrap; }
-  .hero-copy .segments button { flex-basis: 45%; }
+  .hero-copy .segments:not([data-many]) button { flex-basis: 45%; }
   .figures { gap: 24px; }
+  .segments { gap: 2px; }
+  .sheet-head .segments button { min-width: 42px; }
+  dialog { padding: 20px; }
+  .course-form .form-actions { margin: 0 -20px; padding: 12px 20px 16px; }
+  .course-form .form-actions button { padding: 0 14px; }
+  .part { grid-template-columns: minmax(0, 1fr) 80px 40px; gap: 6px; }
+  .part input { padding-left: 10px; }
+  .percent input { padding-right: 26px; }
+  .percent span { right: 10px; }
+  .remove { width: 40px; }
   .figures dd { font-size: 26px; }
   .course { gap: 20px 12px; }
   .course-result span { max-width: 72px; }

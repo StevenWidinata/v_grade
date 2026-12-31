@@ -1,15 +1,18 @@
 import { useCallback, useState } from 'react'
-import type { Scores } from './types'
+import { withCourse } from './courses'
+import type { CustomCourse, Scores } from './types'
 
 const inUrl = () => new URLSearchParams(location.search).has('friend')
 
 /**
- * A friend's scores. They live in this page's memory only: nothing here may touch
+ * A friend's scores and courses. They live in this page's memory only: nothing here may touch
  * localStorage, the account or the network.
  */
-export function useFriend() {
+export function useFriend(mine: CustomCourse[]) {
   const [on, setOn] = useState(inUrl)
   const [scores, setScores] = useState<Scores>({})
+  /** Starts as my courses, since friends often take the same ones. A change here makes it their own list. */
+  const [own, setOwn] = useState<CustomCourse[] | null>(null)
   /** What the last clear removed, until the next edit. */
   const [cleared, setCleared] = useState<Scores | null>(null)
 
@@ -40,5 +43,8 @@ export function useFriend() {
     setCleared(null)
   }
 
-  return { on, turn, scores, setScore, clear, undo, cleared: cleared !== null }
+  const saveCourse = (course: CustomCourse) => setOwn((prev) => withCourse(prev ?? mine, course))
+  const dropCourse = (code: string) => setOwn((prev) => (prev ?? mine).filter((c) => c.code !== code))
+
+  return { on, turn, scores, courses: own ?? mine, setScore, saveCourse, dropCourse, clear, undo, cleared: cleared !== null }
 }

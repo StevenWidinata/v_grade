@@ -1,8 +1,9 @@
-export type Changes = Map<string, number | null>
+/** Id to its new value. Null means it was removed. */
+export type Changes<T = number> = Map<string, T | null>
 export type SyncState = 'saving' | 'saved' | 'failed'
 
-type Options = {
-  push: (changes: Changes) => Promise<void>
+type Options<T> = {
+  push: (changes: Changes<T>) => Promise<void>
   onState: (state: SyncState) => void
   delay?: number
 }
@@ -11,10 +12,10 @@ const LONGEST_WAIT = 30_000
 
 /**
  * Collects edits and saves them in batches, one request at a time.
- * A failed batch goes back in the queue and is retried, and a newer edit to the same score wins.
+ * A failed batch goes back in the queue and is retried, and a newer edit to the same item wins.
  */
-export function createSync({ push, onState, delay = 600 }: Options) {
-  let pending: Changes = new Map()
+export function createSync<T = number>({ push, onState, delay = 600 }: Options<T>) {
+  let pending: Changes<T> = new Map()
   let busy = false
   let stopped = false
   let fails = 0
@@ -51,7 +52,7 @@ export function createSync({ push, onState, delay = 600 }: Options) {
   }
 
   return {
-    set(id: string, value: number | null) {
+    set(id: string, value: T | null) {
       pending.set(id, value)
       onState('saving')
       plan(delay)

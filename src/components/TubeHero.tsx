@@ -42,6 +42,8 @@ export function TubeHero({ courses, shown, scores, totalScu, friend, onReset, on
   const dragged = useRef(false)
   const [left, setLeft] = useState(shown.length)
   shownRef.current = shown
+  const coursesRef = useRef(courses)
+  coursesRef.current = courses
 
   const drawTube = useCallback((s: number) => {
     const q = (sel: string) => svg.current?.querySelector(sel)
@@ -53,10 +55,12 @@ export function TubeHero({ courses, shown, scores, totalScu, friend, onReset, on
 
   /** A few drops of the course's colour fly out with its pill. */
   const splash = useCallback((code: string, x: number, y: number) => {
+    const course = coursesRef.current.find((c) => c.code === code)
+    if (!course) return
     for (let i = 0; i < 9; i++) {
       const drop = document.createElement('span')
       const size = 7 + Math.random() * 15
-      drop.style.cssText = `width:${size}px;height:${size}px;background-color:${subjectOf(code).fill}`
+      drop.style.cssText = `width:${size}px;height:${size}px;background-color:${subjectOf(course).fill}`
       drops.current?.append(drop)
       const vx = -90 - Math.random() * 330
       const vy = 120 - Math.random() * 420
@@ -88,9 +92,10 @@ export function TubeHero({ courses, shown, scores, totalScu, friend, onReset, on
           return
         }
         clearTimeout(timer)
-        timer = window.setTimeout(() => s.layout() && s.settleNow(), 150)
+        timer = window.setTimeout(() => (s.layout() ? s.settleNow() : s.stir()), 150)
       })
       size.observe(stage.current)
+      size.observe(copy.current) // more semesters or a longer title push the tube down
       const seen = new IntersectionObserver(([e]) => s.setVisible(e.isIntersecting))
       seen.observe(stage.current)
       cleanup = () => {
@@ -153,7 +158,7 @@ export function TubeHero({ courses, shown, scores, totalScu, friend, onReset, on
       <div className="drops" ref={drops} aria-hidden="true" />
       <div className="pile">
         {courses.map((c) => {
-          const subject = subjectOf(c.code)
+          const subject = subjectOf(c)
           const r = courseResult(c, scores)
           const graded = r.status === 'every'
           return (
@@ -186,7 +191,7 @@ export function TubeHero({ courses, shown, scores, totalScu, friend, onReset, on
                 onOpen(c.code)
               }}
             >
-              <span>{c.name}</span>
+              <span className="pill-name">{c.name}</span>
               <span className="pill-grade" data-empty={graded ? undefined : ''}>
                 {graded ? r.letter : ''}
               </span>
